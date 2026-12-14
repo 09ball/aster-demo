@@ -310,7 +310,6 @@ function page_report_new(): void
             <h1 class="page-title"><?= $priorId > 0 ? 'Correct and resubmit ' . e((string) $prior['reference']) : 'File a report' ?></h1>
             <p class="lede">The submit form writes the report, its upload attempt, the signed complaint and the audit row in one transaction. No file is uploaded: the demo stores the path and the size the form names.</p>
         </div>
-        <a class="btn btn-secondary" href="<?= e(url('home')) ?>">Cancel</a>
     </header>
 
     <form class="card card--pad form-card" method="post" action="index.php">
