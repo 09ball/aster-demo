@@ -1,0 +1,154 @@
+erDiagram
+    users ||--o{ case_files : opens
+    users ||--o{ reports : files
+    users |o--o{ reports : receives
+    users |o--o{ reports : "requests original"
+    users |o--o{ reports : "receives original"
+    case_files |o--o{ reports : links
+    reports ||--|{ report_submissions : has
+    users ||--o{ report_submissions : submits
+    report_submissions ||--|{ report_documents : contains
+    users ||--o{ report_documents : uploads
+    users |o--o{ report_documents : verifies
+    report_submissions ||--o{ report_returns : "returned with"
+    users ||--o{ report_returns : returns
+    case_files ||--o{ case_activities : has
+    case_activities |o--o| case_activities : supersedes
+    users ||--o{ case_activities : records
+    users |o--o{ case_activities : voids
+    users |o--o{ audit_entries : performs
+    case_files |o--o{ audit_entries : concerns
+
+    users {
+        bigint id PK
+        nvarchar name
+        nvarchar email UK
+        datetime email_verified_at
+        nvarchar password
+        nvarchar role "student or officer"
+        bit is_active
+        bit must_change_password
+        nvarchar remember_token
+        datetime created_at
+        datetime updated_at
+    }
+
+    case_files {
+        bigint id PK
+        smallint docket_year UK
+        int docket_seq UK
+        nvarchar docket_number UK "computed AGR-C-YYYY-NNNNNN"
+        nvarchar type
+        nvarchar stage
+        nvarchar summary
+        datetime opened_at
+        bigint opened_by FK
+        datetime created_at
+        datetime updated_at
+    }
+
+    reports {
+        bigint id PK
+        smallint ref_year UK
+        int ref_seq UK
+        nvarchar reference UK "computed AGR-R-YYYY-NNNNNN"
+        nvarchar channel
+        nvarchar filing_status "submitted, returned, acknowledged"
+        bigint reporter_user_id FK
+        datetime submitted_at
+        date incident_date
+        nvarchar incident_place
+        nvarchar narrative
+        nvarchar people_involved
+        date filed_on
+        datetime received_at
+        bigint received_by FK
+        datetime original_requested_at
+        bigint original_requested_by FK
+        nvarchar original_request_note
+        datetime original_received_at
+        bigint original_received_by FK
+        bigint case_file_id FK
+        datetime created_at
+        datetime updated_at
+    }
+
+    report_submissions {
+        bigint id PK
+        bigint report_id FK
+        nvarchar kind "initial or correction"
+        uniqueidentifier submission_token UK
+        datetime readiness_acknowledged_at
+        nvarchar notice_version
+        bigint submitted_by FK
+        datetime submitted_at
+        nvarchar narrative
+        smallint file_count
+        int total_bytes
+        datetime created_at
+        datetime updated_at
+    }
+
+    report_documents {
+        bigint id PK
+        bigint report_id FK
+        bigint report_submission_id FK
+        nvarchar kind "signed_complaint or supporting"
+        bigint uploaded_by FK
+        datetime uploaded_at
+        nvarchar storage_path UK
+        nvarchar original_name
+        nvarchar detected_mime
+        bigint size_bytes
+        char sha256
+        nvarchar verification "pending, verified, rejected"
+        bigint verified_by FK
+        datetime verified_at
+        datetime superseded_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    report_returns {
+        bigint id PK
+        bigint report_id FK
+        bigint report_submission_id FK
+        nvarchar reason
+        nvarchar explanation "required when reason is other"
+        bigint returned_by FK
+        datetime returned_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    case_activities {
+        bigint id PK
+        bigint case_file_id FK
+        nvarchar kind
+        nvarchar title
+        date activity_on
+        time activity_time
+        nvarchar status
+        nvarchar result_notes
+        nvarchar people_note
+        bigint recorded_by FK
+        bigint supersedes_id FK
+        datetime voided_at
+        bigint voided_by FK
+        nvarchar void_reason
+        datetime created_at
+        datetime updated_at
+    }
+
+    audit_entries {
+        bigint id PK
+        datetime occurred_at
+        bigint actor_user_id FK
+        nvarchar actor_role
+        nvarchar action
+        nvarchar entity_type
+        bigint entity_id
+        bigint case_file_id FK
+        nvarchar ip_address
+        nvarchar detail
+    }
