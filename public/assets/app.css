@@ -710,6 +710,18 @@ time,
     color: var(--paper-900);
 }
 
+.required-mark {
+    color: var(--danger-700);
+    font-weight: 700;
+}
+
+.required-legend {
+    margin: 0 0 16px;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--paper-600);
+}
+
 .input {
     display: block;
     width: 100%;
