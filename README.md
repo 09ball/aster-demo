@@ -4,6 +4,16 @@ A small PHP web app for a fictional university grievance office. Students file
 complaints; the grievance office returns, acknowledges and dockets them into
 cases.
 
+## Screenshots
+
+The student dashboard tracks reports and their status:
+
+![Student report dashboard](docs/screenshots/student-reports.png)
+
+The grievance office dashboard shows the review queue and case counts:
+
+![Grievance office dashboard](docs/screenshots/officer-dashboard.png)
+
 ## Requirements
 
 - PHP 8.5 with the `sqlsrv` and `pdo_sqlsrv` extensions
