@@ -33,6 +33,7 @@ const DEMO_PROCEDURES = [
     'sp_AcknowledgeReport' => 3,
     'sp_RecordActivity' => 10,
     'sp_CorrectActivity' => 11,
+    'sp_CloseCase' => 5,
     'sp_SubmitReport' => 8,
     'sp_DocketReport' => 3,
 
@@ -42,6 +43,7 @@ const DEMO_PROCEDURES = [
     'sp_VerifyDocketReport' => 3,
     'sp_VerifyReportView' => 2,
     'sp_VerifyActivityCorrection' => 2,
+    'sp_VerifyCloseCase' => 2,
     'sp_VerifyAuditAppendOnly' => 0,
 ];
 
