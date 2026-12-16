@@ -7,6 +7,7 @@ The source is in [`erd.mmd`](erd.mmd).
 ```mermaid
 erDiagram
     users ||--o{ case_files : opens
+    users |o--o{ case_files : closes
     users ||--o{ reports : files
     users |o--o{ reports : receives
     users |o--o{ reports : "requests original"
@@ -46,10 +47,14 @@ erDiagram
         int docket_seq UK
         nvarchar docket_number UK "computed AGR-C-YYYY-NNNNNN"
         nvarchar type
-        nvarchar stage
+        nvarchar stage "received or closed"
         nvarchar summary
         datetime opened_at
         bigint opened_by FK
+        nvarchar outcome "upheld, dismissed, resolved, withdrawn"
+        nvarchar outcome_notes
+        datetime closed_at
+        bigint closed_by FK
         datetime created_at
         datetime updated_at
     }

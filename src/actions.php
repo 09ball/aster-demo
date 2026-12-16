@@ -41,6 +41,7 @@ function handle_action(string $action): void
         'docket' => action_docket(),
         'record_activity' => action_record_activity(),
         'correct_activity' => action_correct_activity(),
+        'close_case' => action_close_case(),
         default => throw new UserError('Unknown action.'),
     };
 }
@@ -314,6 +315,44 @@ function action_record_activity(): void
 
     flash('ok', 'Activity recorded: ' . $input['title'] . '.');
     redirect('case', ['id' => $caseId, 'tab' => 'activities']);
+}
+
+function action_close_case(): void
+{
+    $user = require_role('officer');
+    $caseId = post_int('case_file_id');
+    $outcome = post_string('outcome');
+    $notes = post_string('outcome_notes');
+
+    if ($caseId < 1 || find_case($caseId) === null) {
+        throw new UserError('The case does not exist.');
+    }
+    if (! in_array($outcome, CASE_OUTCOMES, true)) {
+        throw new UserError('Choose one of the approved outcomes.');
+    }
+    if ($notes === '') {
+        throw new UserError('Outcome notes are required; the complainant will read them.');
+    }
+    if (mb_strlen($notes) > 2000) {
+        throw new UserError('The outcome notes are limited to 2,000 characters.');
+    }
+
+    try {
+        $row = demo_proc_row('sp_CloseCase', [
+            (int) $user['id'],
+            $caseId,
+            $outcome,
+            $notes,
+            client_ip(),
+        ]);
+    } catch (PDOException $failure) {
+        throw translate_db_error($failure);
+    }
+
+    $docket = (string) ($row['docket_number'] ?? '');
+
+    flash('ok', "Case {$docket} was closed as " . strtolower(case_outcome_label($outcome)) . '.');
+    redirect('case', ['id' => $caseId]);
 }
 
 function action_correct_activity(): void
