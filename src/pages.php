@@ -832,6 +832,7 @@ function page_case(): void
                 <form method="post" action="index.php">
                     <input type="hidden" name="action" value="close_case">
                     <input type="hidden" name="case_file_id" value="<?= $caseId ?>">
+                    <input type="hidden" name="back" value="<?= e(url('case', ['id' => $caseId])) ?>">
                     <p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>
                     <div class="field">
                         <label class="label" for="close-outcome">Outcome <span class="required-mark" aria-hidden="true">*</span></label>

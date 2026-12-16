@@ -6,6 +6,7 @@ function translate_db_error(PDOException $failure): UserError
 {
     $code = demo_error_code($failure);
     $message = (string) ($failure->errorInfo[2] ?? $failure->getMessage());
+    $message = (string) preg_replace('/^(\[[^\]]*\])+\s*/', '', $message);
 
     if ($code >= 50000 && $code <= 50099) {
         return new UserError($message);
