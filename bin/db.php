@@ -39,7 +39,7 @@ function command_apply(PDO $db): int
     $objects = demo_proc_row('sp_DemoObjectCensus', []);
     $missing = (string) ($objects['missing'] ?? '');
 
-    printf("Ran %d batches. Objects: %d/8 tables, %d function, %d/34 procedures, %d view, %d trigger.\n",
+    printf("Ran %d batches. Objects: %d/8 tables, %d function, %d/36 procedures, %d view, %d trigger.\n",
         $batches, (int) ($objects['tables'] ?? 0), (int) ($objects['functions'] ?? 0),
         (int) ($objects['procedures'] ?? 0), (int) ($objects['views'] ?? 0),
         (int) ($objects['triggers'] ?? 0));
@@ -106,14 +106,14 @@ function command_verify(array $identity): int
         $row = demo_proc_row('sp_DemoObjectCensus', []);
 
         if ((int) ($row['tables'] ?? 0) !== 8 || (int) ($row['functions'] ?? 0) !== 1
-            || (int) ($row['procedures'] ?? 0) !== 34 || (int) ($row['views'] ?? 0) !== 1
+            || (int) ($row['procedures'] ?? 0) !== 36 || (int) ($row['views'] ?? 0) !== 1
             || (int) ($row['triggers'] ?? 0) !== 1) {
             throw new RuntimeException('missing objects: ' . json_encode($row));
         }
 
         return [
-            'label' => 'objects exist (8 tables, fn, 34 procs, view, trigger)',
-            'detail' => '8 tables, 1 function, 34 procedures, 1 view, 1 trigger',
+            'label' => 'objects exist (8 tables, fn, 36 procs, view, trigger)',
+            'detail' => '8 tables, 1 function, 36 procedures, 1 view, 1 trigger',
         ];
     }, 'objects check');
 
@@ -196,6 +196,16 @@ function command_verify(array $identity): int
 
         return ['label' => (string) ($row['label'] ?? 'activity check'), 'detail' => (string) ($row['detail'] ?? '')];
     }, 'activity check');
+
+    $results[] = check(function () use ($caseId, $officer): array {
+        if ($caseId < 1) {
+            throw new RuntimeException('no case from the previous step');
+        }
+
+        $row = demo_proc_row('sp_VerifyCloseCase', [$officer, $caseId]);
+
+        return ['label' => (string) ($row['label'] ?? 'close check'), 'detail' => (string) ($row['detail'] ?? '')];
+    }, 'close check');
 
     $results[] = check(function (): array {
         $row = demo_proc_row('sp_VerifyAuditAppendOnly', []);

@@ -101,6 +101,7 @@ run.sh                launcher
 ```mermaid
 erDiagram
     users ||--o{ case_files : opens
+    users |o--o{ case_files : closes
     users ||--o{ reports : files
     users |o--o{ reports : receives
     users |o--o{ reports : "requests original"
@@ -140,10 +141,14 @@ erDiagram
         int docket_seq UK
         nvarchar docket_number UK "computed AGR-C-YYYY-NNNNNN"
         nvarchar type
-        nvarchar stage
+        nvarchar stage "received or closed"
         nvarchar summary
         datetime opened_at
         bigint opened_by FK
+        nvarchar outcome "upheld, dismissed, resolved, withdrawn"
+        nvarchar outcome_notes
+        datetime closed_at
+        bigint closed_by FK
         datetime created_at
         datetime updated_at
     }
@@ -268,7 +273,10 @@ erDiagram
 7. Docket it. A case opens and the report is linked to it.
 8. On the case's Activities tab, record a hearing, then correct it. The
    original and its replacement show side by side.
-9. The Handbook page (`?r=handbook`) is static reference content.
+9. Close the case from its Overview tab: pick an outcome and write the
+   notes. Sign in as the student to see the outcome, date and notes on the
+   report page. A closed case can't take new activities or corrections.
+10. The Handbook page (`?r=handbook`) is static reference content.
 
 `--verify` adds a report and a case each time it runs, so run
 `./run.sh --reset` before presenting.
@@ -284,7 +292,8 @@ erDiagram
 
 This is a demo, not a production system. There's no real file upload (only
 the file name and size are stored), no CSRF protection, no password reset, no
-rate limiting, no notifications, no automated tests and no Docker setup. The
+rate limiting, no notifications, no way to reopen a closed case, no automated
+tests and no Docker setup. The
 server only listens on `127.0.0.1`.
 
 Aster University and everyone in the seed data are fictional.

@@ -21,6 +21,7 @@ const CASE_TYPES = [
     'harassment',
     'other',
 ];
+const CASE_OUTCOMES = ['upheld', 'dismissed', 'resolved', 'withdrawn'];
 const ACTIVITY_KINDS = ['hearing', 'consultation', 'meeting', 'filing', 'other'];
 const ACTIVITY_STATUSES = ['scheduled', 'held', 'postponed', 'cancelled'];
 const RETURN_REASONS = [

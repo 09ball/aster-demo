@@ -7,6 +7,9 @@ GO
 DROP PROCEDURE IF EXISTS dbo.sp_VerifyAuditAppendOnly;
 GO
 
+DROP PROCEDURE IF EXISTS dbo.sp_VerifyCloseCase;
+GO
+
 DROP PROCEDURE IF EXISTS dbo.sp_VerifyActivityCorrection;
 GO
 
@@ -23,6 +26,9 @@ DROP PROCEDURE IF EXISTS dbo.sp_VerifySubmitReport;
 GO
 
 DROP PROCEDURE IF EXISTS dbo.sp_VerifyFormatReference;
+GO
+
+DROP PROCEDURE IF EXISTS dbo.sp_CloseCase;
 GO
 
 DROP PROCEDURE IF EXISTS dbo.sp_CorrectActivity;
@@ -159,17 +165,32 @@ CREATE TABLE dbo.case_files (
     summary       nvarchar(255) NULL,
     opened_at     datetime NOT NULL,
     opened_by     bigint NOT NULL,
+    outcome       nvarchar(24) NULL,
+    outcome_notes nvarchar(2000) NULL,
+    closed_at     datetime NULL,
+    closed_by     bigint NULL,
     created_at    datetime NULL,
     updated_at    datetime NULL,
     CONSTRAINT uq_case_files_docket_year_seq UNIQUE (docket_year, docket_seq),
     CONSTRAINT uq_case_files_docket_number UNIQUE (docket_number),
     CONSTRAINT ck_case_files_docket_seq CHECK (docket_seq BETWEEN 1 AND 999999),
     CONSTRAINT ck_case_files_docket_year CHECK (docket_year BETWEEN 1 AND 9999),
-    CONSTRAINT ck_case_files_stage CHECK (stage = N'received'),
+    CONSTRAINT ck_case_files_stage CHECK (stage IN (N'received', N'closed')),
     CONSTRAINT ck_case_files_type CHECK (
         type IN (N'academic_integrity', N'campus_conduct', N'harassment', N'other')
     ),
+    CONSTRAINT ck_case_files_outcome CHECK (
+        outcome IS NULL OR outcome IN (N'upheld', N'dismissed', N'resolved', N'withdrawn')
+    ),
+    CONSTRAINT ck_case_files_closure CHECK (
+        (stage = N'closed' AND outcome IS NOT NULL AND LEN(outcome_notes) > 0
+            AND closed_at IS NOT NULL AND closed_by IS NOT NULL)
+        OR (stage <> N'closed' AND outcome IS NULL AND outcome_notes IS NULL
+            AND closed_at IS NULL AND closed_by IS NULL)
+    ),
     CONSTRAINT fk_case_files_opened_by FOREIGN KEY (opened_by) REFERENCES dbo.users (id)
+        ON DELETE NO ACTION ON UPDATE NO ACTION,
+    CONSTRAINT fk_case_files_closed_by FOREIGN KEY (closed_by) REFERENCES dbo.users (id)
         ON DELETE NO ACTION ON UPDATE NO ACTION
 );
 GO
@@ -692,6 +713,9 @@ SELECT
     cf.docket_number    AS docket_number,
     cf.type             AS case_type,
     cf.stage            AS case_stage,
+    cf.outcome          AS case_outcome,
+    cf.outcome_notes    AS case_outcome_notes,
+    cf.closed_at        AS case_closed_at,
     a.id                AS last_activity_id,
     a.kind              AS last_activity_kind,
     a.title             AS last_activity_title,
@@ -789,7 +813,7 @@ BEGIN
     DECLARE @missing nvarchar(400) = N'';
     IF @tables <> 8 SET @missing += N'tables, ';
     IF @functions <> 1 SET @missing += N'function, ';
-    IF @procedures <> 34 SET @missing += N'procedures, ';
+    IF @procedures <> 36 SET @missing += N'procedures, ';
     IF @views <> 1 SET @missing += N'view, ';
     IF @triggers <> 1 SET @missing += N'trigger, ';
     IF LEN(@missing) > 1 SET @missing = LEFT(@missing, LEN(@missing) - 1);
@@ -974,9 +998,10 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT cf.*, u.name AS opened_by_name
+    SELECT cf.*, u.name AS opened_by_name, c.name AS closed_by_name
     FROM dbo.case_files cf
     JOIN dbo.users u ON u.id = cf.opened_by
+    LEFT JOIN dbo.users c ON c.id = cf.closed_by
     WHERE cf.id = @case_id;
 END
 GO
@@ -1069,7 +1094,8 @@ BEGIN
         (SELECT COUNT(*) FROM dbo.v_ReportStatus WHERE filing_status = N'submitted') AS submitted,
         (SELECT COUNT(*) FROM dbo.v_ReportStatus WHERE filing_status = N'returned') AS returned,
         (SELECT COUNT(*) FROM dbo.v_ReportStatus WHERE filing_status = N'acknowledged' AND case_file_id IS NULL) AS awaiting_docket,
-        (SELECT COUNT(*) FROM dbo.case_files) AS cases,
+        (SELECT COUNT(*) FROM dbo.case_files WHERE stage <> N'closed') AS open_cases,
+        (SELECT COUNT(*) FROM dbo.case_files WHERE stage = N'closed') AS closed_cases,
         (SELECT COUNT(*) FROM dbo.case_activities WHERE voided_at IS NULL) AS activities,
         (SELECT COUNT(*) FROM dbo.audit_entries) AS audit_rows;
 END
@@ -1230,6 +1256,14 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
+        DECLARE @case_stage nvarchar(24);
+        SELECT @case_stage = stage
+        FROM dbo.case_files WITH (UPDLOCK, HOLDLOCK)
+        WHERE id = @case_file_id;
+
+        IF @case_stage = N'closed'
+            THROW 50080, N'The case is closed, so no further activities can be recorded.', 1;
+
         INSERT INTO dbo.case_activities (
             case_file_id, kind, title, activity_on, activity_time, status, result_notes, people_note,
             recorded_by, created_at, updated_at
@@ -1292,6 +1326,8 @@ BEGIN
 
         IF @case_id IS NULL
             THROW 50050, N'The activity does not exist.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.case_files WITH (UPDLOCK, HOLDLOCK) WHERE id = @case_id AND stage = N'closed')
+            THROW 50081, N'The case is closed, so its activities can no longer be corrected.', 1;
         IF @voided_at IS NOT NULL
             THROW 50051, N'That activity has already been corrected and can no longer be changed. Correct its replacement instead.', 1;
         IF EXISTS (SELECT 1 FROM dbo.case_activities WHERE supersedes_id = @activity_id)
@@ -1325,6 +1361,69 @@ BEGIN
         COMMIT TRANSACTION;
 
         SELECT @case_id AS case_file_id, @replacement_id AS replacement_id;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END
+GO
+
+CREATE PROCEDURE dbo.sp_CloseCase
+    @officer_user_id bigint,
+    @case_file_id bigint,
+    @outcome nvarchar(24),
+    @outcome_notes nvarchar(2000),
+    @ip_address nvarchar(45) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @now datetime = SYSUTCDATETIME();
+
+    IF @outcome IS NULL OR @outcome NOT IN (N'upheld', N'dismissed', N'resolved', N'withdrawn')
+        THROW 50082, N'sp_CloseCase: the outcome must be upheld, dismissed, resolved or withdrawn.', 1;
+    IF @outcome_notes IS NULL OR LEN(LTRIM(RTRIM(@outcome_notes))) = 0
+        THROW 50083, N'sp_CloseCase: outcome notes are required.', 1;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @stage nvarchar(24), @docket nvarchar(20);
+        SELECT @stage = stage, @docket = docket_number
+        FROM dbo.case_files WITH (UPDLOCK, HOLDLOCK)
+        WHERE id = @case_file_id;
+
+        IF @stage IS NULL
+            THROW 50084, N'sp_CloseCase: the case does not exist.', 1;
+        IF @stage = N'closed'
+            THROW 50085, N'sp_CloseCase: the case is already closed.', 1;
+        IF EXISTS (
+            SELECT 1 FROM dbo.case_activities
+            WHERE case_file_id = @case_file_id AND status = N'scheduled' AND voided_at IS NULL
+        )
+            THROW 50086, N'Resolve or cancel the scheduled activities first.', 1;
+
+        UPDATE dbo.case_files
+        SET stage = N'closed', outcome = @outcome, outcome_notes = LTRIM(RTRIM(@outcome_notes)),
+            closed_at = @now, closed_by = @officer_user_id, updated_at = @now
+        WHERE id = @case_file_id;
+
+        INSERT INTO dbo.audit_entries (
+            occurred_at, actor_user_id, actor_role, action, entity_type, entity_id, ip_address, detail, case_file_id
+        )
+        VALUES (
+            @now, @officer_user_id, N'officer', N'case.closed', N'case_file', @case_file_id, @ip_address,
+            CONCAT(N'{"case_file_id":', CONVERT(nvarchar(20), @case_file_id),
+                   N',"outcome":"', @outcome, N'"}'),
+            @case_file_id
+        );
+
+        COMMIT TRANSACTION;
+
+        SELECT @docket AS docket_number, @outcome AS outcome;
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0
@@ -1631,6 +1730,101 @@ BEGIN
         CONCAT(N'original ', CONVERT(nvarchar(20), @original), N' voided; replacement ',
                   CONVERT(nvarchar(20), @replacement), N' paired by the self-join; a second replacement was refused with error ',
                   CONVERT(nvarchar(20), @duplicate)) AS detail;
+END
+GO
+
+CREATE PROCEDURE dbo.sp_VerifyCloseCase
+    @officer_user_id bigint,
+    @case_file_id bigint
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @today date = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+08:00') AS date);
+
+    EXEC dbo.sp_CloseCase
+        @officer_user_id = @officer_user_id,
+        @case_file_id = @case_file_id,
+        @outcome = N'resolved',
+        @outcome_notes = N'Closed by the verifier.';
+
+    DECLARE @stage nvarchar(24), @outcome nvarchar(24), @notes nvarchar(2000), @closed_at datetime, @closed_by bigint;
+    SELECT @stage = stage, @outcome = outcome, @notes = outcome_notes, @closed_at = closed_at, @closed_by = closed_by
+    FROM dbo.case_files
+    WHERE id = @case_file_id;
+
+    IF @stage <> N'closed' OR @outcome <> N'resolved' OR @notes IS NULL OR @closed_at IS NULL OR @closed_by <> @officer_user_id
+        THROW 50087, N'The closed case did not keep its stage, outcome, notes, date and closer.', 1;
+
+    DECLARE @audit int = (
+        SELECT COUNT(*) FROM dbo.audit_entries
+        WHERE action = N'case.closed' AND entity_type = N'case_file' AND entity_id = @case_file_id
+          AND case_file_id = @case_file_id
+    );
+
+    IF @audit <> 1
+        THROW 50088, N'Closing the case did not write exactly one case.closed audit row.', 1;
+
+    DECLARE @second int = 0;
+    BEGIN TRY
+        EXEC dbo.sp_CloseCase
+            @officer_user_id = @officer_user_id,
+            @case_file_id = @case_file_id,
+            @outcome = N'upheld',
+            @outcome_notes = N'Second close (must fail).';
+    END TRY
+    BEGIN CATCH
+        SET @second = ERROR_NUMBER();
+    END CATCH
+
+    IF @second <> 50085
+        THROW 50089, N'A second close was not refused with 50085.', 1;
+
+    DECLARE @record int = 0;
+    BEGIN TRY
+        EXEC dbo.sp_RecordActivity
+            @officer_user_id = @officer_user_id,
+            @case_file_id = @case_file_id,
+            @kind = N'hearing',
+            @title = N'After close (must fail)',
+            @activity_on = @today,
+            @status = N'held';
+    END TRY
+    BEGIN CATCH
+        SET @record = ERROR_NUMBER();
+    END CATCH
+
+    IF @record <> 50080
+        THROW 50090, N'Recording an activity on a closed case was not refused with 50080.', 1;
+
+    DECLARE @held bigint = (
+        SELECT TOP (1) id FROM dbo.case_activities
+        WHERE case_file_id = @case_file_id AND voided_at IS NULL
+        ORDER BY id
+    );
+    DECLARE @correct int = 0;
+    BEGIN TRY
+        EXEC dbo.sp_CorrectActivity
+            @officer_user_id = @officer_user_id,
+            @activity_id = @held,
+            @void_reason = N'After close (must fail).',
+            @kind = N'hearing',
+            @title = N'After close (must fail)',
+            @activity_on = @today,
+            @status = N'held';
+    END TRY
+    BEGIN CATCH
+        SET @correct = ERROR_NUMBER();
+    END CATCH
+
+    IF @correct <> 50081
+        THROW 50091, N'Correcting an activity on a closed case was not refused with 50081.', 1;
+
+    SELECT N'sp_CloseCase closes the case, writes case.closed and freezes the case' AS label,
+        CONCAT(N'case ', CONVERT(nvarchar(20), @case_file_id), N' closed as ', @outcome,
+               N'; a second close, a record and a correction were refused with errors ',
+               CONVERT(nvarchar(20), @second), N', ', CONVERT(nvarchar(20), @record), N' and ',
+               CONVERT(nvarchar(20), @correct)) AS detail;
 END
 GO
 
