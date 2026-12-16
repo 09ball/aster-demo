@@ -278,6 +278,13 @@ erDiagram
     }
 ```
 
+## Design report
+
+[`docs/detailed-design.md`](docs/detailed-design.md) is the detailed design
+report: a data dictionary for every table, the input forms and their data
+dictionary, the screen navigation and system composition diagrams, screen
+descriptions, data and people requirements, and the source documents.
+
 ## Demo walkthrough
 
 1. Sign in as the student. There's one acknowledged report already.
