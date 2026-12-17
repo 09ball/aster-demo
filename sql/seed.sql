@@ -1,3 +1,5 @@
+-- Demo data: one student, one officer and one acknowledged report.
+-- Times are stored in UTC; the filing date uses university time (UTC+8).
 DECLARE @now datetime = SYSUTCDATETIME();
 DECLARE @year smallint = CAST(YEAR(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+08:00')) AS smallint);
 DECLARE @today date = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+08:00') AS date);
@@ -5,6 +7,7 @@ DECLARE @today date = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+08:00') AS date);
 DECLARE @student bigint;
 DECLARE @officer bigint;
 
+-- The password hash placeholder is replaced by bin/db.php when seeding.
 INSERT INTO dbo.users (name, email, password, role, is_active, must_change_password, created_at, updated_at)
 VALUES (N'Jordan Lee', N'student@aster.example', N'__PASSWORD_HASH__', N'student', 1, 0, @now, @now);
 
@@ -15,6 +18,7 @@ VALUES (N'Riley Chen', N'officer@aster.example', N'__PASSWORD_HASH__', N'officer
 
 SET @officer = CAST(SCOPE_IDENTITY() AS bigint);
 
+-- A report submitted 30 hours ago and acknowledged 26 hours ago.
 DECLARE @submitted datetime = DATEADD(hour, -30, @now);
 DECLARE @received datetime = DATEADD(hour, -26, @now);
 
@@ -35,6 +39,7 @@ reporting this because the posts are still online and I no longer feel comfortab
 
 DECLARE @report bigint = CAST(SCOPE_IDENTITY() AS bigint);
 
+-- The initial submission with its signed complaint, already verified.
 INSERT INTO dbo.report_submissions (
     report_id, kind, submission_token, readiness_acknowledged_at, notice_version,
     submitted_by, submitted_at, narrative, file_count, total_bytes, created_at, updated_at
@@ -62,6 +67,7 @@ VALUES (
     N'verified', @officer, @received, @submitted, @now
 );
 
+-- Audit trail for the seeded report.
 INSERT INTO dbo.audit_entries (occurred_at, actor_user_id, actor_role, action, entity_type, entity_id, detail, case_file_id)
 VALUES (
     @submitted, @student, N'student', N'report.submitted', N'report', @report,
@@ -76,6 +82,7 @@ VALUES (
     NULL
 );
 
+-- Summary row read back by the seeding script.
 SELECT
     (SELECT COUNT(*) FROM dbo.users) AS users,
     (SELECT COUNT(*) FROM dbo.reports) AS reports,
