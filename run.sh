@@ -18,7 +18,8 @@ Aster Grievance Portal launcher
                       trigger, then start the app
   ./run.sh --help
 
-Required environment (export it yourself; nothing is read from a file):
+Required environment (exported, or in ~/.config/aster-demo/env, which is
+loaded automatically when DEMO_DB_PASS is not set):
   DEMO_DB_PASS   the demo database password (never printed)
 
 Optional environment overrides:
@@ -35,6 +36,13 @@ die() {
 }
 
 require_credentials() {
+    # Fall back to a private per-user env file when the password is not already exported.
+    local env_file="${DEMO_ENV_FILE:-$HOME/.config/aster-demo/env}"
+    if [[ -z "${DEMO_DB_PASS:-}" && -r "$env_file" ]]; then
+        # shellcheck disable=SC1090
+        . "$env_file"
+    fi
+
     : "${DEMO_DB_HOST:=localhost}"
     : "${DEMO_DB_NAME:=aster_demo}"
     : "${DEMO_DB_USER:=aster_demo}"
