@@ -225,8 +225,12 @@ function render_officer_home(): void
             <span class="stat__label">Acknowledged, not docketed</span>
         </div>
         <div class="card stat">
-            <span class="stat__value"><?= $counts['cases'] ?? 0 ?></span>
+            <span class="stat__value"><?= $counts['open_cases'] ?? 0 ?></span>
             <span class="stat__label">Open cases</span>
+        </div>
+        <div class="card stat">
+            <span class="stat__value"><?= $counts['closed_cases'] ?? 0 ?></span>
+            <span class="stat__label">Closed cases</span>
         </div>
         <div class="card stat">
             <span class="stat__value"><?= $counts['activities'] ?? 0 ?></span>
@@ -310,7 +314,6 @@ function page_report_new(): void
             <h1 class="page-title"><?= $priorId > 0 ? 'Correct and resubmit ' . e((string) $prior['reference']) : 'File a report' ?></h1>
             <p class="lede">The submit form writes the report, its upload attempt, the signed complaint and the audit row in one transaction. No file is uploaded: the demo stores the path and the size the form names.</p>
         </div>
-        <a class="btn btn-secondary" href="<?= e(url('home')) ?>">Cancel</a>
     </header>
 
     <form class="card card--pad form-card" method="post" action="index.php">
@@ -320,8 +323,10 @@ function page_report_new(): void
             <div class="alert alert-info">Correction of <strong><?= e((string) $prior['reference']) ?></strong>. The previous signed complaint is superseded; the reference and the docket history stay the same.</div>
         <?php endif; ?>
 
+        <p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>
+
         <div class="field">
-            <label class="label" for="narrative">Narrative <span class="hint">(required, up to 10,000 characters)</span></label>
+            <label class="label" for="narrative">Narrative <span class="required-mark" aria-hidden="true">*</span> <span class="hint">(required, up to 10,000 characters)</span></label>
             <textarea class="input" id="narrative" name="narrative" rows="7" maxlength="10000" required><?= e((string) $narrative) ?></textarea>
         </div>
 
@@ -352,7 +357,7 @@ function page_report_new(): void
                 <p class="hint">The signed complaint is always attached: 1 signed + the chosen count = 1 to 5 files.</p>
             </div>
             <div class="field">
-                <label class="label" for="signed_size">Signed complaint size (bytes)</label>
+                <label class="label" for="signed_size">Signed complaint size (bytes) <span class="required-mark" aria-hidden="true">*</span></label>
                 <input class="input" id="signed_size" name="signed_size" type="number" min="1" max="10485760" value="51200" required>
                 <p class="hint">Between 1 byte and 10 MB, checked when the report is saved.</p>
             </div>
@@ -482,6 +487,9 @@ function page_report(): void
             <?php if ($report['docket_number'] !== null): ?>
                 <?= pill('brand', 'Docketed') ?>
             <?php endif; ?>
+            <?php if ($report['case_outcome'] !== null): ?>
+                <?= pill('neutral', 'Closed') ?>
+            <?php endif; ?>
         </div>
     </header>
 
@@ -496,6 +504,11 @@ function page_report(): void
                     <dt>Filing date</dt><dd><?= $report['filed_on'] === null ? '<span class="meta">—</span>' : e(demo_date((string) $report['filed_on'])) . ' <span class="meta">(the acknowledgment date in university time, UTC+8)</span>' ?></dd>
                     <dt>Received</dt><dd><?= $report['received_at'] === null ? '<span class="meta">—</span>' : e(demo_time((string) $report['received_at'])) ?></dd>
                     <dt>Docket</dt><dd><?= $report['docket_number'] === null ? '<span class="meta">Not docketed</span>' : '<a class="link ref" href="' . e(url('case', ['id' => $report['case_file_id']])) . '">' . e($report['docket_number']) . '</a> ' . pill('info', case_type_label((string) $report['case_type'])) ?></dd>
+                    <?php if ($report['case_outcome'] !== null): ?>
+                        <dt>Outcome</dt><dd><?= pill(case_outcome_tone((string) $report['case_outcome']), case_outcome_label((string) $report['case_outcome'])) ?></dd>
+                        <dt>Closed</dt><dd><?= e(demo_time((string) $report['case_closed_at'])) ?></dd>
+                        <dt>Outcome notes</dt><dd><?= nl2br(e((string) $report['case_outcome_notes'])) ?></dd>
+                    <?php endif; ?>
                 </dl>
                 <h3 class="subsection-title">Narrative</h3>
                 <p class="prose narrative"><?= nl2br(e((string) $detail['narrative'])) ?></p>
@@ -622,8 +635,9 @@ function page_report(): void
                                 <input type="hidden" name="action" value="return">
                                 <input type="hidden" name="report_id" value="<?= (int) $report['report_id'] ?>">
                                 <input type="hidden" name="back" value="<?= e(url('report', ['id' => $report['report_id']])) ?>">
+                                <p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>
                                 <div class="field">
-                                    <label class="label" for="reason">Reason</label>
+                                    <label class="label" for="reason">Reason <span class="required-mark" aria-hidden="true">*</span></label>
                                     <select class="input" id="reason" name="reason" required>
                                         <?php foreach (RETURN_REASONS as $reason): ?>
                                             <option value="<?= e($reason) ?>"><?= e(return_reason_label($reason)) ?></option>
@@ -631,7 +645,7 @@ function page_report(): void
                                     </select>
                                 </div>
                                 <div class="field">
-                                    <label class="label" for="explanation">Explanation <span class="hint">(required for Other)</span></label>
+                                    <label class="label" for="explanation">Explanation <span class="required-mark" id="explanation-required" aria-hidden="true" hidden>*</span> <span class="hint">(required for Other)</span></label>
                                     <textarea class="input" id="explanation" name="explanation" rows="3" maxlength="2000"></textarea>
                                 </div>
                                 <button class="btn btn-danger btn-block" type="submit">Return to complainant</button>
@@ -645,8 +659,9 @@ function page_report(): void
                                 <input type="hidden" name="action" value="docket">
                                 <input type="hidden" name="report_id" value="<?= (int) $report['report_id'] ?>">
                                 <input type="hidden" name="back" value="<?= e(url('report', ['id' => $report['report_id']])) ?>">
+                                <p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>
                                 <div class="field">
-                                    <label class="label" for="type">Case type</label>
+                                    <label class="label" for="type">Case type <span class="required-mark" aria-hidden="true">*</span></label>
                                     <select class="input" id="type" name="type" required>
                                         <?php foreach (CASE_TYPES as $type): ?>
                                             <option value="<?= e($type) ?>"><?= e(case_type_label($type)) ?></option>
@@ -722,6 +737,7 @@ function page_cases(): void
                         <th scope="col">Docket</th>
                         <th scope="col">Type</th>
                         <th scope="col">Stage</th>
+                        <th scope="col">Outcome</th>
                         <th scope="col">Opened</th>
                         <th scope="col">Reports</th>
                         <th scope="col">Activities</th>
@@ -733,7 +749,8 @@ function page_cases(): void
                     <tr>
                         <th scope="row"><a class="table-link ref" href="<?= e(url('case', ['id' => $case['id']])) ?>"><?= e((string) $case['docket_number']) ?></a></th>
                         <td data-label="Type"><?= e(case_type_label((string) $case['type'])) ?></td>
-                        <td data-label="Stage"><?= pill('info', ucfirst((string) $case['stage'])) ?></td>
+                        <td data-label="Stage"><?= pill(case_stage_tone((string) $case['stage']), case_stage_label((string) $case['stage'])) ?></td>
+                        <td data-label="Outcome"><?= $case['outcome'] === null ? '<span class="meta">—</span>' : pill(case_outcome_tone((string) $case['outcome']), case_outcome_label((string) $case['outcome'])) ?></td>
                         <td data-label="Opened"><?= e(demo_time((string) $case['opened_at'])) ?><br><span class="meta">by <?= e((string) $case['opened_by_name']) ?></span></td>
                         <td data-label="Reports"><?= (int) $case['report_count'] ?></td>
                         <td data-label="Activities"><?= (int) $case['activity_count'] ?></td>
@@ -768,6 +785,7 @@ function page_case(): void
     $reports = reports_for_case($caseId);
     $activities = activities_for_case($caseId);
     $audit = audit_for_case($caseId);
+    $closed = (string) $case['stage'] === 'closed';
 
     ob_start();
     ?>
@@ -779,7 +797,7 @@ function page_case(): void
             <p class="meta">Opened <?= e(demo_time((string) $case['opened_at'])) ?> by <?= e((string) $case['opened_by_name']) ?></p>
         </div>
         <div class="pill-row">
-            <?= pill('info', ucfirst((string) $case['stage'])) ?>
+            <?= pill(case_stage_tone((string) $case['stage']), case_stage_label((string) $case['stage'])) ?>
             <?= pill('brand', case_type_label((string) $case['type'])) ?>
         </div>
     </header>
@@ -799,8 +817,42 @@ function page_case(): void
                 <dt>Summary</dt><dd><?= $case['summary'] === null ? '<span class="meta">—</span>' : e((string) $case['summary']) ?></dd>
                 <dt>Reports linked</dt><dd><?= count($reports) ?></dd>
                 <dt>Opened</dt><dd><?= e(demo_time((string) $case['opened_at'])) ?></dd>
+                <?php if ($closed): ?>
+                    <dt>Outcome</dt><dd><?= pill(case_outcome_tone((string) $case['outcome']), case_outcome_label((string) $case['outcome'])) ?></dd>
+                    <dt>Closed</dt><dd><?= e(demo_time((string) $case['closed_at'])) ?> <span class="meta">by <?= e((string) $case['closed_by_name']) ?></span></dd>
+                    <dt>Outcome notes</dt><dd><?= nl2br(e((string) $case['outcome_notes'])) ?></dd>
+                <?php endif; ?>
             </dl>
         </section>
+
+        <?php if (! $closed): ?>
+            <section class="card card--pad">
+                <h2 class="section-title">Close the case</h2>
+                <p class="meta">Closing is final: a closed case cannot be reopened and its activities are frozen. Any scheduled activity must be resolved or cancelled first.</p>
+                <form method="post" action="index.php">
+                    <input type="hidden" name="action" value="close_case">
+                    <input type="hidden" name="case_file_id" value="<?= $caseId ?>">
+                    <input type="hidden" name="back" value="<?= e(url('case', ['id' => $caseId])) ?>">
+                    <p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>
+                    <div class="field">
+                        <label class="label" for="close-outcome">Outcome <span class="required-mark" aria-hidden="true">*</span></label>
+                        <select class="input" id="close-outcome" name="outcome" required>
+                            <option value="">Choose an outcome</option>
+                            <?php foreach (CASE_OUTCOMES as $outcome): ?>
+                                <option value="<?= e($outcome) ?>"><?= e(case_outcome_label($outcome)) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="close-notes">Outcome notes <span class="required-mark" aria-hidden="true">*</span> <span class="hint">(the complainant will read these on their report page)</span></label>
+                        <textarea class="input" id="close-notes" name="outcome_notes" rows="4" maxlength="2000" required></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn-danger" type="submit">Close case</button>
+                    </div>
+                </form>
+            </section>
+        <?php endif; ?>
 
         <section class="card card--pad">
             <h2 class="section-title">Linked reports</h2>
@@ -831,7 +883,7 @@ function page_case(): void
         </section>
 
     <?php elseif ($tab === 'activities'): ?>
-        <?php render_activities($caseId, $activities); ?>
+        <?php render_activities($caseId, $activities, $closed); ?>
     <?php else: ?>
         <section class="card card--pad">
             <h2 class="section-title">Audit trail for this case</h2>
@@ -864,7 +916,7 @@ function page_case(): void
     render('Case ' . $case['docket_number'], 'cases', (string) ob_get_clean());
 }
 
-function render_activities(int $caseId, array $activities): void
+function render_activities(int $caseId, array $activities, bool $closed): void
 {
     $corrections = array_values(array_filter($activities, static fn (array $row): bool => $row['original_id'] !== null));
     $today = demo_now()->format('Y-m-d');
@@ -939,29 +991,30 @@ function render_activities(int $caseId, array $activities): void
                             <?php elseif ($activity['replacement_id'] !== null): ?>
                                 <span class="meta">Replaced by #<?= (int) $activity['replacement_id'] ?></span>
                             <?php else: ?>
-                                <?php if ($activity['voided_at'] === null): ?>
+                                <?php if ($activity['voided_at'] === null && ! $closed): ?>
                                     <details class="activity-correct">
                                         <summary class="btn-link">Correct this activity</summary>
                                         <form class="correct-form" method="post" action="index.php">
                                             <input type="hidden" name="action" value="correct_activity">
                                             <input type="hidden" name="activity_id" value="<?= (int) $activity['id'] ?>">
                                             <input type="hidden" name="back" value="<?= e(url('case', ['id' => $caseId, 'tab' => 'activities'])) ?>">
+                                            <p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>
                                             <div class="field">
-                                                <label class="label" for="title-<?= (int) $activity['id'] ?>">Title</label>
+                                                <label class="label" for="title-<?= (int) $activity['id'] ?>">Title <span class="required-mark" aria-hidden="true">*</span></label>
                                                 <input class="input" id="title-<?= (int) $activity['id'] ?>" name="title" type="text" maxlength="160" value="<?= e((string) $activity['title']) ?>" required>
                                             </div>
                                             <div class="field-row">
                                                 <div class="field">
-                                                    <label class="label" for="kind-<?= (int) $activity['id'] ?>">Kind</label>
-                                                    <select class="input" id="kind-<?= (int) $activity['id'] ?>" name="kind">
+                                                    <label class="label" for="kind-<?= (int) $activity['id'] ?>">Kind <span class="required-mark" aria-hidden="true">*</span></label>
+                                                    <select class="input" id="kind-<?= (int) $activity['id'] ?>" name="kind" required>
                                                         <?php foreach (ACTIVITY_KINDS as $kind): ?>
                                                             <option value="<?= e($kind) ?>"<?= $activity['kind'] === $kind ? ' selected' : '' ?>><?= e(activity_kind_label($kind)) ?></option>
                                                         <?php endforeach; ?>
                                                     </select>
                                                 </div>
                                                 <div class="field">
-                                                    <label class="label" for="status-<?= (int) $activity['id'] ?>">Status</label>
-                                                    <select class="input" id="status-<?= (int) $activity['id'] ?>" name="status">
+                                                    <label class="label" for="status-<?= (int) $activity['id'] ?>">Status <span class="required-mark" aria-hidden="true">*</span></label>
+                                                    <select class="input" id="status-<?= (int) $activity['id'] ?>" name="status" required>
                                                         <?php foreach (ACTIVITY_STATUSES as $status): ?>
                                                             <option value="<?= e($status) ?>"<?= $activity['status'] === $status ? ' selected' : '' ?>><?= e(activity_status_label($status)) ?></option>
                                                         <?php endforeach; ?>
@@ -970,7 +1023,7 @@ function render_activities(int $caseId, array $activities): void
                                             </div>
                                             <div class="field-row">
                                                 <div class="field">
-                                                    <label class="label" for="date-<?= (int) $activity['id'] ?>">Date</label>
+                                                    <label class="label" for="date-<?= (int) $activity['id'] ?>">Date <span class="required-mark" aria-hidden="true">*</span></label>
                                                     <input class="input" id="date-<?= (int) $activity['id'] ?>" name="activity_on" type="date" value="<?= e((string) $activity['activity_on']) ?>" required>
                                                 </div>
                                                 <div class="field">
@@ -983,7 +1036,7 @@ function render_activities(int $caseId, array $activities): void
                                                 <textarea class="input" id="notes-<?= (int) $activity['id'] ?>" name="result_notes" rows="2" maxlength="2000"><?= e((string) ($activity['result_notes'] ?? '')) ?></textarea>
                                             </div>
                                             <div class="field">
-                                                <label class="label" for="void-<?= (int) $activity['id'] ?>">Reason for the correction <span class="hint">(kept on the voided entry)</span></label>
+                                                <label class="label" for="void-<?= (int) $activity['id'] ?>">Reason for the correction <span class="required-mark" aria-hidden="true">*</span> <span class="hint">(kept on the voided entry)</span></label>
                                                 <input class="input" id="void-<?= (int) $activity['id'] ?>" name="void_reason" type="text" maxlength="2000" required>
                                             </div>
                                             <button class="btn btn-danger btn-sm" type="submit">Void and replace</button>
@@ -1000,28 +1053,32 @@ function render_activities(int $caseId, array $activities): void
         <p class="hint">A voided entry keeps its row; an entry can be replaced only once.</p>
     </section>
 
+    <?php if ($closed): ?>
+        <div class="alert alert-info">This case is closed. Its activities are frozen: none can be recorded or corrected.</div>
+    <?php else: ?>
     <section class="card card--pad">
         <h2 class="section-title">Record an activity</h2>
         <form method="post" action="index.php">
             <input type="hidden" name="action" value="record_activity">
             <input type="hidden" name="case_file_id" value="<?= $caseId ?>">
             <input type="hidden" name="back" value="<?= e(url('case', ['id' => $caseId, 'tab' => 'activities'])) ?>">
+            <p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>
             <div class="field">
-                <label class="label" for="new-title">Title</label>
+                <label class="label" for="new-title">Title <span class="required-mark" aria-hidden="true">*</span></label>
                 <input class="input" id="new-title" name="title" type="text" maxlength="160" required>
             </div>
             <div class="field-row">
                 <div class="field">
-                    <label class="label" for="new-kind">Kind</label>
-                    <select class="input" id="new-kind" name="kind">
+                    <label class="label" for="new-kind">Kind <span class="required-mark" aria-hidden="true">*</span></label>
+                    <select class="input" id="new-kind" name="kind" required>
                         <?php foreach (ACTIVITY_KINDS as $kind): ?>
                             <option value="<?= e($kind) ?>"><?= e(activity_kind_label($kind)) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="field">
-                    <label class="label" for="new-status">Status</label>
-                    <select class="input" id="new-status" name="status">
+                    <label class="label" for="new-status">Status <span class="required-mark" aria-hidden="true">*</span></label>
+                    <select class="input" id="new-status" name="status" required>
                         <?php foreach (ACTIVITY_STATUSES as $status): ?>
                             <option value="<?= e($status) ?>"><?= e(activity_status_label($status)) ?></option>
                         <?php endforeach; ?>
@@ -1030,7 +1087,7 @@ function render_activities(int $caseId, array $activities): void
             </div>
             <div class="field-row">
                 <div class="field">
-                    <label class="label" for="new-date">Date</label>
+                    <label class="label" for="new-date">Date <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="input" id="new-date" name="activity_on" type="date" value="<?= e($today) ?>" required>
                 </div>
                 <div class="field">
@@ -1052,6 +1109,7 @@ function render_activities(int $caseId, array $activities): void
         </form>
         <p class="hint">A <strong>held</strong> activity dated in the future is refused by the form.</p>
     </section>
+    <?php endif; ?>
     <?php
 }
 

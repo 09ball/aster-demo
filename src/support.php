@@ -92,6 +92,42 @@ function case_type_label(string $code): string
     ][$code] ?? $code;
 }
 
+function case_stage_label(string $code): string
+{
+    return [
+        'received' => 'Open',
+        'closed' => 'Closed',
+    ][$code] ?? ucfirst($code);
+}
+
+function case_stage_tone(string $code): string
+{
+    return [
+        'received' => 'info',
+        'closed' => 'neutral',
+    ][$code] ?? 'neutral';
+}
+
+function case_outcome_label(string $code): string
+{
+    return [
+        'upheld' => 'Upheld',
+        'dismissed' => 'Dismissed',
+        'resolved' => 'Resolved',
+        'withdrawn' => 'Withdrawn',
+    ][$code] ?? $code;
+}
+
+function case_outcome_tone(string $code): string
+{
+    return [
+        'upheld' => 'success',
+        'dismissed' => 'neutral',
+        'resolved' => 'teal',
+        'withdrawn' => 'warning',
+    ][$code] ?? 'neutral';
+}
+
 function role_label(string $code): string
 {
     return [
@@ -126,6 +162,7 @@ function audit_action_label(string $code): string
         'report.returned' => 'Report returned',
         'report.acknowledged' => 'Report acknowledged',
         'case.opened' => 'Case opened',
+        'case.closed' => 'Case closed',
         'report.linked' => 'Report linked to a case',
         'activity.recorded' => 'Activity recorded',
         'activity.corrected' => 'Activity corrected',

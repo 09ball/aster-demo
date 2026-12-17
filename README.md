@@ -4,6 +4,34 @@ A small PHP web app for a fictional university grievance office. Students file
 complaints; the grievance office returns, acknowledges and dockets them into
 cases.
 
+## Screenshots
+
+Every page in the app, taken with the seeded demo accounts. Select a thumbnail to
+open the full-size image. Routes are relative to `http://127.0.0.1:8088/index.php`.
+
+| Page | Route | Role | Screenshot | Description |
+|---|---|---|---|---|
+| Sign in | `?r=login` | Anyone | [<img src="docs/screenshots/sign-in.png" width="220" alt="Sign in">](docs/screenshots/sign-in.png) | Email and password form, with the shared demo password shown for the throwaway gate. |
+| My reports | `?r=home` | Student | [<img src="docs/screenshots/student-reports.png" width="220" alt="My reports">](docs/screenshots/student-reports.png) | The student's own reports with their filing status, and the New report button. |
+| File a report | `?r=report-new` | Student | [<img src="docs/screenshots/student-file-report.png" width="220" alt="File a report">](docs/screenshots/student-file-report.png) | Narrative, incident details and the simulated document sizes. Nothing is really uploaded. |
+| Report (submitted) | `?r=report&id=…` | Student | [<img src="docs/screenshots/student-report-detail.png" width="220" alt="Report (submitted)">](docs/screenshots/student-report-detail.png) | A submitted report: complaint, documents, upload attempts and its audit trail. |
+| Report (returned) | `?r=report&id=…` | Student | [<img src="docs/screenshots/student-report-returned.png" width="220" alt="Report (returned)">](docs/screenshots/student-report-returned.png) | A returned report shows why it was returned and a Correct report button. |
+| Correct and resubmit | `?r=report-new&prior_report_id=…` | Student | [<img src="docs/screenshots/student-correct-resubmit.png" width="220" alt="Correct and resubmit">](docs/screenshots/student-correct-resubmit.png) | The same form prefilled from the returned report. The reference stays the same. |
+| Report (docketed) | `?r=report&id=…` | Student | [<img src="docs/screenshots/student-report-docketed.png" width="220" alt="Report (docketed)">](docs/screenshots/student-report-docketed.png) | The student's view once the report is acknowledged and linked to a case. |
+| Report (closed) | `?r=report&id=…` | Student | [<img src="docs/screenshots/student-report-closed.png" width="220" alt="Report (closed)">](docs/screenshots/student-report-closed.png) | Once the case is closed the student sees the outcome, closing date and the officer's notes. |
+| Dashboard | `?r=home` | Officer | [<img src="docs/screenshots/officer-dashboard.png" width="220" alt="Dashboard">](docs/screenshots/officer-dashboard.png) | Counts of reports, open and closed cases, and the next reports waiting for the Grievance Office. |
+| Report register | `?r=reports` | Officer | [<img src="docs/screenshots/officer-report-register.png" width="220" alt="Report register">](docs/screenshots/officer-report-register.png) | Every report, filterable by status. |
+| Report review | `?r=report&id=…` | Officer | [<img src="docs/screenshots/officer-report-review.png" width="220" alt="Report review">](docs/screenshots/officer-report-review.png) | Acknowledge or return a submitted report, with the documents and attempts beside it. |
+| Docket a report | `?r=report&id=…` | Officer | [<img src="docs/screenshots/officer-report-acknowledged.png" width="220" alt="Docket a report">](docs/screenshots/officer-report-acknowledged.png) | An acknowledged report can be docketed: pick a case type to open a case. |
+| Cases | `?r=cases` | Officer | [<img src="docs/screenshots/officer-cases.png" width="220" alt="Cases">](docs/screenshots/officer-cases.png) | All cases with docket number, type, stage, outcome, and report and activity counts. |
+| Case overview | `?r=case&id=…` | Officer | [<img src="docs/screenshots/officer-case-overview.png" width="220" alt="Case overview">](docs/screenshots/officer-case-overview.png) | Case details and linked reports, plus the Close case form (an outcome and required notes). |
+| Case activities | `?r=case&id=…&tab=activities` | Officer | [<img src="docs/screenshots/officer-case-activities.png" width="220" alt="Case activities">](docs/screenshots/officer-case-activities.png) | Record activities and correct them. A voided original shows beside its replacement. |
+| Case (closed) | `?r=case&id=…` | Officer | [<img src="docs/screenshots/officer-case-closed.png" width="220" alt="Case (closed)">](docs/screenshots/officer-case-closed.png) | A closed case shows its outcome, notes, closing date and who closed it. Closing is final. |
+| Case activities (closed) | `?r=case&id=…&tab=activities` | Officer | [<img src="docs/screenshots/officer-case-activities-closed.png" width="220" alt="Case activities (closed)">](docs/screenshots/officer-case-activities-closed.png) | Activities are frozen once the case is closed: the record and correct forms are replaced by a notice. |
+| Case audit trail | `?r=case&id=…&tab=audit` | Officer | [<img src="docs/screenshots/officer-case-audit.png" width="220" alt="Case audit trail">](docs/screenshots/officer-case-audit.png) | Audit entries recorded against one case, newest first. |
+| Audit trail | `?r=audit` | Officer | [<img src="docs/screenshots/officer-audit-trail.png" width="220" alt="Audit trail">](docs/screenshots/officer-audit-trail.png) | The latest audit rows across the system. The rows are append-only. |
+| Handbook | `?r=handbook` | Both | [<img src="docs/screenshots/handbook.png" width="220" alt="Handbook">](docs/screenshots/handbook.png) | Static reference content for both roles. |
+
 ## Requirements
 
 - PHP 8.5 with the `sqlsrv` and `pdo_sqlsrv` extensions
@@ -91,6 +119,7 @@ run.sh                launcher
 ```mermaid
 erDiagram
     users ||--o{ case_files : opens
+    users |o--o{ case_files : closes
     users ||--o{ reports : files
     users |o--o{ reports : receives
     users |o--o{ reports : "requests original"
@@ -130,10 +159,14 @@ erDiagram
         int docket_seq UK
         nvarchar docket_number UK "computed AGR-C-YYYY-NNNNNN"
         nvarchar type
-        nvarchar stage
+        nvarchar stage "received or closed"
         nvarchar summary
         datetime opened_at
         bigint opened_by FK
+        nvarchar outcome "upheld, dismissed, resolved, withdrawn"
+        nvarchar outcome_notes
+        datetime closed_at
+        bigint closed_by FK
         datetime created_at
         datetime updated_at
     }
@@ -245,6 +278,13 @@ erDiagram
     }
 ```
 
+## Design report
+
+[`docs/detailed-design.md`](docs/detailed-design.md) is the detailed design
+report: a data dictionary for every table, the input forms and their data
+dictionary, the screen navigation and system composition diagrams, screen
+descriptions, data and people requirements, and the source documents.
+
 ## Demo walkthrough
 
 1. Sign in as the student. There's one acknowledged report already.
@@ -258,7 +298,10 @@ erDiagram
 7. Docket it. A case opens and the report is linked to it.
 8. On the case's Activities tab, record a hearing, then correct it. The
    original and its replacement show side by side.
-9. The Handbook page (`?r=handbook`) is static reference content.
+9. Close the case from its Overview tab: pick an outcome and write the
+   notes. Sign in as the student to see the outcome, date and notes on the
+   report page. A closed case can't take new activities or corrections.
+10. The Handbook page (`?r=handbook`) is static reference content.
 
 `--verify` adds a report and a case each time it runs, so run
 `./run.sh --reset` before presenting.
@@ -274,7 +317,8 @@ erDiagram
 
 This is a demo, not a production system. There's no real file upload (only
 the file name and size are stored), no CSRF protection, no password reset, no
-rate limiting, no notifications, no automated tests and no Docker setup. The
+rate limiting, no notifications, no way to reopen a closed case, no automated
+tests and no Docker setup. The
 server only listens on `127.0.0.1`.
 
 Aster University and everyone in the seed data are fictional.
