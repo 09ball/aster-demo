@@ -36,10 +36,8 @@ die() {
 }
 
 require_credentials() {
-    # Fall back to a private per-user env file when the password is not already exported.
     local env_file="${DEMO_ENV_FILE:-$HOME/.config/aster-demo/env}"
     if [[ -z "${DEMO_DB_PASS:-}" && -r "$env_file" ]]; then
-        # shellcheck disable=SC1090
         . "$env_file"
     fi
 
