@@ -192,10 +192,6 @@ time,
     }
 }
 
-/* Some pages cap their content narrower than the default container. Narrow
-   .page itself on those pages so the whole column (title included) stays
-   centered against the content instead of sitting left-aligned inside a
-   wider box. The gutter is added back because .page pads by it. */
 .page:has(> .form-card) {
     max-width: calc(52rem + 2 * var(--gutter));
 }
@@ -1076,7 +1072,6 @@ textarea.input {
     border: 0;
 }
 
-/* The card rule spaces every sibling; the stat card controls its own rhythm. */
 .stat > * + * {
     margin-top: 0;
 }

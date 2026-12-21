@@ -139,8 +139,6 @@ GO
 DROP TABLE IF EXISTS dbo.users;
 GO
 
--- Tables
--- Students and grievance officers who can sign in.
 CREATE TABLE dbo.users (
     id                   bigint IDENTITY (1, 1) NOT NULL CONSTRAINT pk_users PRIMARY KEY,
     name                 nvarchar(255) NOT NULL,
@@ -157,7 +155,6 @@ CREATE TABLE dbo.users (
 );
 GO
 
--- Cases opened by officers. The docket number is built from year + sequence.
 CREATE TABLE dbo.case_files (
     id            bigint IDENTITY (1, 1) NOT NULL CONSTRAINT pk_case_files PRIMARY KEY,
     docket_year   smallint NOT NULL,
@@ -198,7 +195,6 @@ CREATE TABLE dbo.case_files (
 );
 GO
 
--- Reports filed by students; the reference number is built from year + sequence.
 CREATE TABLE dbo.reports (
     id                     bigint IDENTITY (1, 1) NOT NULL CONSTRAINT pk_reports PRIMARY KEY,
     ref_year               smallint NOT NULL,
@@ -212,11 +208,9 @@ CREATE TABLE dbo.reports (
     incident_place         nvarchar(255) NULL,
     narrative              nvarchar(max) NOT NULL,
     people_involved        nvarchar(2000) NULL,
-    -- Set when an officer acknowledges the report (university-time date).
     filed_on               date NULL,
     received_at            datetime NULL,
     received_by            bigint NULL,
-    -- Tracking for the paper original of the signed complaint.
     original_requested_at  datetime NULL,
     original_requested_by  bigint NULL,
     original_request_note  nvarchar(2000) NULL,
@@ -232,7 +226,6 @@ CREATE TABLE dbo.reports (
     CONSTRAINT ck_reports_ref_seq CHECK (ref_seq BETWEEN 1 AND 999999),
     CONSTRAINT ck_reports_ref_year CHECK (ref_year BETWEEN 1 AND 9999),
     CONSTRAINT ck_reports_narrative CHECK (LEN(narrative) BETWEEN 1 AND 10000),
-    -- An acknowledged report must have its filing date and receiver.
     CONSTRAINT ck_reports_acknowledgment CHECK (
         filing_status <> N'acknowledged'
         OR (filed_on IS NOT NULL AND received_at IS NOT NULL AND received_by IS NOT NULL)
@@ -254,7 +247,6 @@ CREATE INDEX ix_reports_filing_status ON dbo.reports (filing_status);
 CREATE INDEX ix_reports_case_file_id ON dbo.reports (case_file_id);
 GO
 
--- Each filing attempt: the initial one, plus a row per correction after a return.
 CREATE TABLE dbo.report_submissions (
     id                       bigint IDENTITY (1, 1) NOT NULL CONSTRAINT pk_report_submissions PRIMARY KEY,
     report_id                bigint NOT NULL,
@@ -286,7 +278,6 @@ CREATE TABLE dbo.report_submissions (
 CREATE INDEX ix_report_submissions_report_id ON dbo.report_submissions (report_id);
 GO
 
--- Files attached to a submission. Old signed complaints are marked superseded, not deleted.
 CREATE TABLE dbo.report_documents (
     id                    bigint IDENTITY (1, 1) NOT NULL CONSTRAINT pk_report_documents PRIMARY KEY,
     report_id             bigint NOT NULL,
@@ -326,12 +317,10 @@ CREATE TABLE dbo.report_documents (
         ON DELETE NO ACTION ON UPDATE NO ACTION
 );
 
--- Only one active (non-superseded) signed complaint per report.
 CREATE UNIQUE INDEX uq_report_documents_active_signed ON dbo.report_documents (report_id)
     WHERE kind = N'signed_complaint' AND superseded_at IS NULL;
 GO
 
--- Why an officer sent a report back to the student.
 CREATE TABLE dbo.report_returns (
     id                    bigint IDENTITY (1, 1) NOT NULL CONSTRAINT pk_report_returns PRIMARY KEY,
     report_id             bigint NOT NULL,
@@ -363,7 +352,6 @@ CREATE TABLE dbo.report_returns (
 CREATE INDEX ix_report_returns_report_id ON dbo.report_returns (report_id);
 GO
 
--- Hearings, meetings and other events on a case. Edits void the old row and add a new one.
 CREATE TABLE dbo.case_activities (
     id            bigint IDENTITY (1, 1) NOT NULL CONSTRAINT pk_case_activities PRIMARY KEY,
     case_file_id  bigint NOT NULL,
@@ -404,12 +392,10 @@ CREATE TABLE dbo.case_activities (
 CREATE INDEX ix_case_activities_case_date ON dbo.case_activities (case_file_id, activity_on, id);
 CREATE INDEX ix_case_activities_case_status_date ON dbo.case_activities (case_file_id, status, activity_on);
 
--- An activity can be replaced only once.
 CREATE UNIQUE INDEX uq_case_activities_supersedes ON dbo.case_activities (supersedes_id)
     WHERE supersedes_id IS NOT NULL;
 GO
 
--- Log of who did what and when. Protected by the append-only trigger below.
 CREATE TABLE dbo.audit_entries (
     id             bigint IDENTITY (1, 1) NOT NULL CONSTRAINT pk_audit_entries PRIMARY KEY,
     occurred_at    datetime NOT NULL,
@@ -433,7 +419,6 @@ CREATE INDEX ix_audit_entries_action ON dbo.audit_entries (action);
 CREATE INDEX ix_audit_entries_case_file_id ON dbo.audit_entries (case_file_id);
 GO
 
--- Report reference numbers, e.g. AGR-R-2026-000001
 CREATE FUNCTION dbo.fn_FormatReference (@year smallint, @seq int)
 RETURNS nvarchar(20)
 AS
@@ -442,7 +427,6 @@ BEGIN
 END
 GO
 
--- Write procedures: each change and its audit entry happen in one transaction
 CREATE PROCEDURE dbo.sp_SubmitReport
     @reporter_user_id  bigint,
     @narrative         nvarchar(max),
@@ -468,7 +452,6 @@ BEGIN
         THROW 50012, N'sp_SubmitReport: 0 to 4 supporting documents (1 to 5 files in total).', 1;
 
     BEGIN TRY
-        -- Everything below commits together or not at all.
         BEGIN TRANSACTION;
 
         DECLARE @kind nvarchar(16) = N'initial';
@@ -476,7 +459,6 @@ BEGIN
         DECLARE @seq int;
         DECLARE @report_id bigint;
 
-        -- New report: take the next number for this year. UPDLOCK/HOLDLOCK stops two requests getting the same one.
         IF @prior_report_id IS NULL
         BEGIN
             SELECT @seq = ISNULL(MAX(ref_seq), 0) + 1
@@ -500,7 +482,6 @@ BEGIN
         END
         ELSE
         BEGIN
-            -- Resubmission: only the owner can correct a returned report; the old signed complaint is superseded.
             SET @kind = N'correction';
 
             DECLARE @status nvarchar(24), @owner bigint;
@@ -606,7 +587,6 @@ BEGIN
 END
 GO
 
--- Open a case for an acknowledged report and link the two.
 CREATE PROCEDURE dbo.sp_DocketReport
     @officer_user_id  bigint,
     @report_id        bigint,
@@ -703,7 +683,6 @@ BEGIN
 END
 GO
 
--- View: one row per report with its reporter, case, latest return and latest activity
 CREATE VIEW dbo.v_ReportStatus
 AS
 SELECT
@@ -764,7 +743,6 @@ OUTER APPLY (
 ) a;
 GO
 
--- Read procedures used by the web app
 CREATE PROCEDURE dbo.sp_DemoIdentity
 AS
 BEGIN
@@ -804,7 +782,6 @@ BEGIN
 END
 GO
 
--- Counts of database objects, used by ./run.sh --check.
 CREATE PROCEDURE dbo.sp_DemoObjectCensus
 AS
 BEGIN
@@ -892,7 +869,6 @@ BEGIN
 END
 GO
 
--- Log a sign-in or sign-out.
 CREATE PROCEDURE dbo.sp_AuditRecordAuth
     @actor_user_id bigint,
     @actor_role nvarchar(32),
@@ -1109,7 +1085,6 @@ BEGIN
 END
 GO
 
--- Counts for the officer dashboard.
 CREATE PROCEDURE dbo.sp_DashboardCounts
 AS
 BEGIN
@@ -1126,7 +1101,6 @@ BEGIN
 END
 GO
 
--- Officer returns a submitted report to the student.
 CREATE PROCEDURE dbo.sp_ReturnReport
     @officer_user_id bigint,
     @report_id bigint,
@@ -1196,7 +1170,6 @@ BEGIN
 END
 GO
 
--- Officer accepts a report and sets its filing date.
 CREATE PROCEDURE dbo.sp_AcknowledgeReport
     @officer_user_id bigint,
     @report_id bigint,
@@ -1262,7 +1235,6 @@ BEGIN
 END
 GO
 
--- Add an activity to a case.
 CREATE PROCEDURE dbo.sp_RecordActivity
     @officer_user_id bigint,
     @case_file_id bigint,
@@ -1325,7 +1297,6 @@ BEGIN
 END
 GO
 
--- Void an activity and insert its replacement in one step.
 CREATE PROCEDURE dbo.sp_CorrectActivity
     @officer_user_id bigint,
     @activity_id bigint,
@@ -1399,7 +1370,6 @@ BEGIN
 END
 GO
 
--- Close a case with an outcome and notes; blocked while activities are still scheduled.
 CREATE PROCEDURE dbo.sp_CloseCase
     @officer_user_id bigint,
     @case_file_id bigint,
@@ -1463,7 +1433,6 @@ BEGIN
 END
 GO
 
--- Verification procedures run by ./run.sh --verify
 CREATE PROCEDURE dbo.sp_VerifyFormatReference
     @year smallint,
     @seq int
@@ -1895,7 +1864,6 @@ BEGIN
 END
 GO
 
--- Trigger: the audit log is append-only, so updates and deletes are blocked
 CREATE TRIGGER dbo.trg_audit_entries_append_only ON dbo.audit_entries
 INSTEAD OF UPDATE, DELETE
 AS
