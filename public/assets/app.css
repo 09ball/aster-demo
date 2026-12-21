@@ -825,7 +825,7 @@ textarea.input {
     border-bottom: 1px solid var(--line);
 }
 
-.plain-list li span:not(.pill) {
+.plain-list li span {
     color: var(--paper-600);
     font-size: 0.875rem;
 }
@@ -843,11 +843,6 @@ textarea.input {
 .demo-accounts .plain-list code {
     flex: 1 1 10rem;
     min-width: 0;
-}
-
-.demo-accounts .plain-list .pill {
-    flex: none;
-    font-size: 0.8125rem;
 }
 
 .demo-accounts .plain-list .btn {

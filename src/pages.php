@@ -93,8 +93,6 @@ function page_login(): void
         redirect('home');
     }
 
-    $studentPill = pill('info', 'student');
-    $officerPill = pill('brand', 'Grievance Office');
     $demoPassword = e(demo_password_hint());
 
     $body = <<<HTML
@@ -137,12 +135,10 @@ function page_login(): void
             <ul class="plain-list">
                 <li>
                     <code>student@aster.example</code>
-                    {$studentPill}
                     <button type="button" class="btn btn-sm btn-secondary demo-fill" data-email="student@aster.example">Use</button>
                 </li>
                 <li>
                     <code>officer@aster.example</code>
-                    {$officerPill}
                     <button type="button" class="btn btn-sm btn-secondary demo-fill" data-email="officer@aster.example">Use</button>
                 </li>
             </ul>
@@ -233,7 +229,6 @@ function render_officer_home(): void
         <div>
             <h1 class="page-title">Dashboard</h1>
         </div>
-        <a class="btn btn-secondary" href="<?= e(url('reports')) ?>">Open the register</a>
     </header>
 
     <section class="stat-grid" aria-label="Counts">
