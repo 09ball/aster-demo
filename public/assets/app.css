@@ -825,9 +825,38 @@ textarea.input {
     border-bottom: 1px solid var(--line);
 }
 
-.plain-list li span {
+.plain-list li span:not(.pill) {
     color: var(--paper-600);
     font-size: 0.875rem;
+}
+
+.demo-accounts .plain-list {
+    margin-bottom: 16px;
+}
+
+.demo-accounts .plain-list li {
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 0;
+}
+
+.demo-accounts .plain-list code {
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
+.demo-accounts .plain-list .pill {
+    flex: none;
+    font-size: 0.8125rem;
+}
+
+.demo-accounts .plain-list .btn {
+    flex: none;
+    margin-left: auto;
+}
+
+.demo-accounts .meta {
+    margin: 0;
 }
 
 .table-card {

@@ -70,5 +70,40 @@
         });
     }
 
+    function setupDemoFill() {
+        var passwordCode = document.getElementById('demo-password');
+        var emailInput = document.getElementById('email');
+        var passwordInput = document.getElementById('password');
+        var toggle = document.getElementById('password-toggle');
+        var submit = document.querySelector('.auth-grid button[type="submit"]');
+        var fillers = document.querySelectorAll('.demo-fill');
+
+        if (!passwordCode || !emailInput || !passwordInput || fillers.length === 0) {
+            return;
+        }
+
+        Array.prototype.forEach.call(fillers, function (button) {
+            button.addEventListener('click', function () {
+                emailInput.value = button.getAttribute('data-email') || '';
+                passwordInput.value = passwordCode.textContent.trim();
+
+                passwordInput.type = 'password';
+                if (toggle) {
+                    toggle.setAttribute('aria-label', 'Show password');
+                    toggle.setAttribute('aria-pressed', 'false');
+                    var eye = toggle.querySelector('.icon-eye');
+                    var eyeOff = toggle.querySelector('.icon-eye-off');
+                    if (eye && eyeOff) {
+                        eye.toggleAttribute('hidden', false);
+                        eyeOff.toggleAttribute('hidden', true);
+                    }
+                }
+
+                (submit || emailInput).focus();
+            });
+        });
+    }
+
     setupPasswordToggle();
+    setupDemoFill();
 })();

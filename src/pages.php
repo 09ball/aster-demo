@@ -93,7 +93,11 @@ function page_login(): void
         redirect('home');
     }
 
-    $body = <<<'HTML'
+    $studentPill = pill('info', 'student');
+    $officerPill = pill('brand', 'Grievance Office');
+    $demoPassword = e(demo_password_hint());
+
+    $body = <<<HTML
     <header class="page__header">
         <div>
             <h1 class="page-title">Sign in</h1>
@@ -125,21 +129,29 @@ function page_login(): void
                 </div>
             </div>
             <div class="form-actions">
-                <button class="btn btn-primary" type="submit">Sign in</button>
+                <button class="btn btn-primary btn-block" type="submit">Sign in</button>
             </div>
         </form>
         <section class="card card--pad demo-accounts" aria-labelledby="demo-accounts-title">
             <h2 class="section-title" id="demo-accounts-title">Seeded accounts</h2>
             <ul class="plain-list">
-                <li><code>student@aster.example</code><span>student</span></li>
-                <li><code>officer@aster.example</code><span>Grievance Office</span></li>
+                <li>
+                    <code>student@aster.example</code>
+                    {$studentPill}
+                    <button type="button" class="btn btn-sm btn-secondary demo-fill" data-email="student@aster.example">Use</button>
+                </li>
+                <li>
+                    <code>officer@aster.example</code>
+                    {$officerPill}
+                    <button type="button" class="btn btn-sm btn-secondary demo-fill" data-email="officer@aster.example">Use</button>
+                </li>
             </ul>
-            <p class="meta">Shared demo password: <code>@@PASSWORD@@</code></p>
+            <p class="meta">Shared demo password: <code id="demo-password">{$demoPassword}</code></p>
         </section>
     </div>
     HTML;
 
-    render('Sign in', '', str_replace('@@PASSWORD@@', e(demo_password_hint()), $body), false);
+    render('Sign in', '', $body, false);
 }
 
 function page_home(): void
