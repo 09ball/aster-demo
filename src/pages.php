@@ -122,7 +122,6 @@ function page_login(): void
                 <li><code>officer@aster.example</code><span>Grievance Office</span></li>
             </ul>
             <p class="meta">Shared demo password: <code>@@PASSWORD@@</code></p>
-            <p class="meta">Passwords are stored as salted hashes and checked when you sign in.</p>
         </section>
     </div>
     HTML;
@@ -160,7 +159,6 @@ function render_student_home(array $user): void
     <?php if ($reports === []): ?>
         <div class="empty">
             <p>You have not filed a report yet.</p>
-            <p class="meta">Use <strong>New report</strong> to file one. The submit path writes the report, its documents and its audit entry together.</p>
         </div>
     <?php else: ?>
         <div class="table-card">
@@ -543,7 +541,6 @@ function page_report(): void
                         </tbody>
                     </table>
                 </div>
-                <p class="hint">Only one current signed complaint is kept per report.</p>
             </section>
 
             <section class="card card--pad">
@@ -588,7 +585,6 @@ function page_report(): void
 
             <section class="card card--pad">
                 <h2 class="section-title">Audit trail for this report</h2>
-                <p class="meta">Every entry is append-only: rows can be added but never changed or removed.</p>
                 <div class="table-card table-card--flush">
                     <table class="data-table data-table--stack">
                         <thead>
@@ -620,7 +616,6 @@ function page_report(): void
                     <?php if ((string) $report['filing_status'] === 'submitted'): ?>
                         <section class="card card--pad">
                             <h2 class="section-title">Acknowledge</h2>
-                            <p class="meta">Verifies the current signed complaint and sets the filing date to today in university time (UTC+8). Both changes and the audit row are one transaction.</p>
                             <form method="post" action="index.php">
                                 <input type="hidden" name="action" value="acknowledge">
                                 <input type="hidden" name="report_id" value="<?= (int) $report['report_id'] ?>">
@@ -654,7 +649,6 @@ function page_report(): void
                     <?php elseif ((string) $report['filing_status'] === 'acknowledged' && $report['case_file_id'] === null): ?>
                         <section class="card card--pad">
                             <h2 class="section-title">Docket</h2>
-                            <p class="meta">Opens a case, links this report, records the first filing activity and writes two audit rows — all in one transaction.</p>
                             <form method="post" action="index.php">
                                 <input type="hidden" name="action" value="docket">
                                 <input type="hidden" name="report_id" value="<?= (int) $report['report_id'] ?>">
@@ -682,7 +676,6 @@ function page_report(): void
                     <?php if ((string) $report['filing_status'] === 'returned'): ?>
                         <section class="card card--pad">
                             <h2 class="section-title">Awaiting the complainant</h2>
-                            <p class="meta">The report is returned. The complainant corrects it; the reference and the history stay.</p>
                         </section>
                     <?php endif; ?>
                 </div>
@@ -692,7 +685,6 @@ function page_report(): void
                 <div class="report-actions__scroll">
                     <section class="card card--pad">
                         <h2 class="section-title">Correct and resubmit</h2>
-                        <p class="meta">Fix what the Grievance Office asked for. The previous signed complaint is superseded and the report goes back to <strong>Submitted</strong>.</p>
                         <a class="btn btn-primary btn-block" href="<?= e(url('report-new', ['prior_report_id' => $reportId])) ?>">Correct report</a>
                     </section>
                     <section class="card card--pad">
@@ -727,7 +719,6 @@ function page_cases(): void
     <?php if ($cases === []): ?>
         <div class="empty">
             <p>No case has been opened yet.</p>
-            <p class="meta">Acknowledge a submitted report, then use <strong>Docket</strong> on its page.</p>
         </div>
     <?php else: ?>
         <div class="table-card">
@@ -828,7 +819,6 @@ function page_case(): void
         <?php if (! $closed): ?>
             <section class="card card--pad">
                 <h2 class="section-title">Close the case</h2>
-                <p class="meta">Closing is final: a closed case cannot be reopened and its activities are frozen. Any scheduled activity must be resolved or cancelled first.</p>
                 <form method="post" action="index.php">
                     <input type="hidden" name="action" value="close_case">
                     <input type="hidden" name="case_file_id" value="<?= $caseId ?>">
@@ -887,7 +877,6 @@ function page_case(): void
     <?php else: ?>
         <section class="card card--pad">
             <h2 class="section-title">Audit trail for this case</h2>
-            <p class="meta">Entries recorded against this case, newest first.</p>
             <div class="table-card table-card--flush">
                 <table class="data-table data-table--stack">
                     <thead>
@@ -924,7 +913,6 @@ function render_activities(int $caseId, array $activities, bool $closed): void
     ?>
     <section class="card card--pad">
         <h2 class="section-title">Corrections, original beside replacement</h2>
-        <p class="meta">A corrected entry keeps the voided original beside its replacement. The voided original stays as history; the replacement is a new row in the same case.</p>
         <?php if ($corrections === []): ?>
             <div class="empty"><p>No activity has been corrected yet. Record one, then use <strong>Correct this activity</strong>.</p></div>
         <?php else: ?>
@@ -1050,7 +1038,6 @@ function render_activities(int $caseId, array $activities, bool $closed): void
                 </tbody>
             </table>
         </div>
-        <p class="hint">A voided entry keeps its row; an entry can be replaced only once.</p>
     </section>
 
     <?php if ($closed): ?>
@@ -1107,7 +1094,6 @@ function render_activities(int $caseId, array $activities, bool $closed): void
                 <button class="btn btn-primary" type="submit">Record activity</button>
             </div>
         </form>
-        <p class="hint">A <strong>held</strong> activity dated in the future is refused by the form.</p>
     </section>
     <?php endif; ?>
     <?php
