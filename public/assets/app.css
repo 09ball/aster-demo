@@ -192,6 +192,18 @@ time,
     }
 }
 
+/* Some pages cap their content narrower than the default container. Narrow
+   .page itself on those pages so the whole column (title included) stays
+   centered against the content instead of sitting left-aligned inside a
+   wider box. The gutter is added back because .page pads by it. */
+.page:has(> .form-card) {
+    max-width: calc(52rem + 2 * var(--gutter));
+}
+
+.page:has(> .auth-grid) {
+    max-width: calc(60rem + 2 * var(--gutter));
+}
+
 .page > * + * {
     margin-top: 24px;
 }
@@ -550,13 +562,13 @@ time,
 }
 
 .btn-primary {
-    background-color: var(--accent-400);
-    border-color: var(--accent-700);
-    color: var(--paper-900);
+    background-color: var(--bar-current);
+    border-color: transparent;
+    color: var(--on-brand);
 }
 
 .btn-primary:active:not(:disabled) {
-    background-color: var(--accent-600);
+    background-color: var(--brand-800);
 }
 
 .btn-secondary {
@@ -607,7 +619,7 @@ time,
 
 @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover:not(:disabled) {
-        background-color: var(--accent-500);
+        background-color: var(--bar-hover);
     }
 
     .btn-secondary:hover:not(:disabled) {
@@ -738,6 +750,38 @@ textarea.input {
     border-color: var(--focus);
     outline: 3px solid var(--focus);
     outline-offset: 1px;
+}
+
+.password-field {
+    position: relative;
+}
+
+.password-field .input {
+    padding-right: 64px;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--brand-700);
+    cursor: pointer;
+}
+
+.password-toggle svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+}
+
+.password-toggle svg[hidden] {
+    display: none;
 }
 
 .form-actions {
@@ -999,12 +1043,45 @@ textarea.input {
 }
 
 .stat {
+    --stat-chip-bg: var(--paper-100);
+    --stat-chip-fg: var(--paper-600);
+
+    display: flex;
+    flex-direction: column;
     padding: 18px 20px;
+    border: 0;
+}
+
+/* The card rule spaces every sibling; the stat card controls its own rhythm. */
+.stat > * + * {
+    margin-top: 0;
+}
+
+.stat--attention {
+    --stat-chip-bg: var(--warn-50);
+    --stat-chip-fg: var(--warn-800);
+}
+
+.stat--brand {
+    --stat-chip-bg: var(--brand-100);
+    --stat-chip-fg: var(--bar-current);
+}
+
+.stat__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    background-color: var(--stat-chip-bg);
+    color: var(--stat-chip-fg);
 }
 
 .stat__value {
     display: block;
-    font-size: 1.75rem;
+    font-size: 2rem;
     line-height: 1.1;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -1013,7 +1090,7 @@ textarea.input {
 
 .stat__label {
     display: block;
-    margin-top: 6px;
+    margin-top: 4px;
     font-size: 0.875rem;
     color: var(--paper-600);
 }

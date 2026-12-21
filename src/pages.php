@@ -108,7 +108,21 @@ function page_login(): void
             </div>
             <div class="field">
                 <label class="label" for="password">Password</label>
-                <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+                <div class="password-field">
+                    <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+                    <button type="button" class="password-toggle" id="password-toggle" aria-controls="password" aria-pressed="false" aria-label="Show password">
+                        <svg class="icon-eye" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg class="icon-eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                            <line x1="1" y1="1" x2="23" y2="23"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
             <div class="form-actions">
                 <button class="btn btn-primary" type="submit">Sign in</button>
@@ -197,6 +211,10 @@ function render_officer_home(): void
     $counts = dashboard_counts();
     $queue = array_slice(officer_queue(), 0, 8);
 
+    $submitted = $counts['submitted'] ?? 0;
+    $awaitingDocket = $counts['awaiting_docket'] ?? 0;
+    $openCases = $counts['open_cases'] ?? 0;
+
     ob_start();
     ?>
     <header class="page__header">
@@ -207,33 +225,34 @@ function render_officer_home(): void
     </header>
 
     <section class="stat-grid" aria-label="Counts">
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['submitted'] ?? 0 ?></span>
+        <div class="card stat<?= $submitted > 0 ? ' stat--attention' : '' ?>">
+            <span class="stat__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 13h5l2 3h4l2-3h5"/>
+                    <path d="M5 5h14l2 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5l2-8z"/>
+                </svg>
+            </span>
+            <span class="stat__value"><?= $submitted ?></span>
             <span class="stat__label">Awaiting verification</span>
         </div>
         <div class="card stat">
-            <span class="stat__value"><?= $counts['returned'] ?? 0 ?></span>
-            <span class="stat__label">Returned to the complainant</span>
-        </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['awaiting_docket'] ?? 0 ?></span>
+            <span class="stat__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 7v5l3 2"/>
+                </svg>
+            </span>
+            <span class="stat__value"><?= $awaitingDocket ?></span>
             <span class="stat__label">Acknowledged, not docketed</span>
         </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['open_cases'] ?? 0 ?></span>
+        <div class="card stat stat--brand">
+            <span class="stat__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+                </svg>
+            </span>
+            <span class="stat__value"><?= $openCases ?></span>
             <span class="stat__label">Open cases</span>
-        </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['closed_cases'] ?? 0 ?></span>
-            <span class="stat__label">Closed cases</span>
-        </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['activities'] ?? 0 ?></span>
-            <span class="stat__label">Open activities</span>
-        </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['audit_rows'] ?? 0 ?></span>
-            <span class="stat__label">Audit rows (append-only)</span>
         </div>
     </section>
 
