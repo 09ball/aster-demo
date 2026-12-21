@@ -499,7 +499,7 @@ function page_report(): void
                     <dt>Incident date</dt><dd><?= $detail['incident_date'] === null ? '<span class="meta">Not given</span>' : e(demo_date((string) $detail['incident_date'])) ?></dd>
                     <dt>Incident place</dt><dd><?= $detail['incident_place'] === null ? '<span class="meta">Not given</span>' : e((string) $detail['incident_place']) ?></dd>
                     <dt>People involved</dt><dd><?= $detail['people_involved'] === null ? '<span class="meta">Not given</span>' : e((string) $detail['people_involved']) ?></dd>
-                    <dt>Filing date</dt><dd><?= $report['filed_on'] === null ? '<span class="meta">—</span>' : e(demo_date((string) $report['filed_on'])) . ' <span class="meta">(the acknowledgment date in university time, UTC+8)</span>' ?></dd>
+                    <dt>Filing date</dt><dd><?= $report['filed_on'] === null ? '<span class="meta">—</span>' : e(demo_date((string) $report['filed_on'])) ?></dd>
                     <dt>Received</dt><dd><?= $report['received_at'] === null ? '<span class="meta">—</span>' : e(demo_time((string) $report['received_at'])) ?></dd>
                     <dt>Docket</dt><dd><?= $report['docket_number'] === null ? '<span class="meta">Not docketed</span>' : '<a class="link ref" href="' . e(url('case', ['id' => $report['case_file_id']])) . '">' . e($report['docket_number']) . '</a> ' . pill('info', case_type_label((string) $report['case_type'])) ?></dd>
                     <?php if ($report['case_outcome'] !== null): ?>
@@ -668,7 +668,6 @@ function page_report(): void
                     <?php elseif ($report['case_file_id'] !== null): ?>
                         <section class="card card--pad">
                             <h2 class="section-title">Case</h2>
-                            <p class="meta">This report is part of <a class="link ref" href="<?= e(url('case', ['id' => $report['case_file_id']])) ?>"><?= e((string) $report['docket_number']) ?></a>.</p>
                             <a class="btn btn-secondary btn-block" href="<?= e(url('case', ['id' => $report['case_file_id'], 'tab' => 'activities'])) ?>">Open the case</a>
                         </section>
                     <?php endif; ?>
@@ -834,7 +833,7 @@ function page_case(): void
                         </select>
                     </div>
                     <div class="field">
-                        <label class="label" for="close-notes">Outcome notes <span class="required-mark" aria-hidden="true">*</span> <span class="hint">(the complainant will read these on their report page)</span></label>
+                        <label class="label" for="close-notes">Outcome notes <span class="required-mark" aria-hidden="true">*</span></label>
                         <textarea class="input" id="close-notes" name="outcome_notes" rows="4" maxlength="2000" required></textarea>
                     </div>
                     <div class="form-actions">
@@ -1024,7 +1023,7 @@ function render_activities(int $caseId, array $activities, bool $closed): void
                                                 <textarea class="input" id="notes-<?= (int) $activity['id'] ?>" name="result_notes" rows="2" maxlength="2000"><?= e((string) ($activity['result_notes'] ?? '')) ?></textarea>
                                             </div>
                                             <div class="field">
-                                                <label class="label" for="void-<?= (int) $activity['id'] ?>">Reason for the correction <span class="required-mark" aria-hidden="true">*</span> <span class="hint">(kept on the voided entry)</span></label>
+                                                <label class="label" for="void-<?= (int) $activity['id'] ?>">Reason for the correction <span class="required-mark" aria-hidden="true">*</span></label>
                                                 <input class="input" id="void-<?= (int) $activity['id'] ?>" name="void_reason" type="text" maxlength="2000" required>
                                             </div>
                                             <button class="btn btn-danger btn-sm" type="submit">Void and replace</button>
@@ -1195,7 +1194,6 @@ function page_handbook(): void
                 <dd><?= e($provision['text']) ?></dd>
             <?php endforeach; ?>
         </dl>
-        <p class="hint">Aster University and the Aster Student Handbook are fictional; this page exists for the demo.</p>
     </section>
     <?php
     render('Student Handbook', 'handbook', (string) ob_get_clean());
