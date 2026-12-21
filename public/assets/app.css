@@ -240,14 +240,6 @@ time,
     margin: 20px 0 8px;
 }
 
-.lede {
-    max-width: 65ch;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--paper-700);
-    margin-top: 8px;
-}
-
 .meta {
     font-size: 0.875rem;
     line-height: 1.5;

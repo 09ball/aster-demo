@@ -97,7 +97,6 @@ function page_login(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Sign in</h1>
-            <p class="lede">Two seeded accounts stand in for the two portal roles. The student files a report; the Grievance Office verifies, returns or acknowledges it, dockets it, and records case activities.</p>
         </div>
     </header>
     <div class="auth-grid">
@@ -151,7 +150,6 @@ function render_student_home(array $user): void
     <header class="page__header">
         <div>
             <h1 class="page-title">My reports</h1>
-            <p class="lede">Each report gets a reference such as <code>AGR-R-2026-000001</code>. A returned report can be corrected and resubmitted without losing its reference or its history.</p>
         </div>
         <a class="btn btn-primary" href="<?= e(url('report-new')) ?>">New report</a>
     </header>
@@ -204,7 +202,6 @@ function render_officer_home(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Dashboard</h1>
-            <p class="lede">Verify the signed complaint, return or acknowledge the report, then docket an acknowledged report into a case and record what happens next.</p>
         </div>
         <a class="btn btn-secondary" href="<?= e(url('reports')) ?>">Open the register</a>
     </header>
@@ -310,7 +307,6 @@ function page_report_new(): void
     <header class="page__header">
         <div>
             <h1 class="page-title"><?= $priorId > 0 ? 'Correct and resubmit ' . e((string) $prior['reference']) : 'File a report' ?></h1>
-            <p class="lede">The submit form writes the report, its upload attempt, the signed complaint and the audit row in one transaction. No file is uploaded: the demo stores the path and the size the form names.</p>
         </div>
     </header>
 
@@ -394,7 +390,6 @@ function page_reports(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Reports</h1>
-            <p class="lede">One row per report, with the reporter, the case, the latest attempt, the current signed complaint and the latest return.</p>
         </div>
     </header>
 
@@ -711,7 +706,6 @@ function page_cases(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Cases</h1>
-            <p class="lede">A case is opened from an acknowledged report. Its docket number is <code>AGR-C-YYYY-NNNNNN</code>, unique by year and sequence.</p>
         </div>
     </header>
 
@@ -1108,7 +1102,6 @@ function page_audit(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Audit trail</h1>
-            <p class="lede">Every write above recorded its audit entry inside the same transaction. The database refuses any change or removal of an audit row; the verifier proves it.</p>
         </div>
     </header>
 
@@ -1182,7 +1175,6 @@ function page_handbook(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Chapter 4 · Student Conduct</h1>
-            <p class="lede">Six provisions, 4.1 to 4.6. This page is static content: it is written into the page, not read from the database.</p>
         </div>
     </header>
 
