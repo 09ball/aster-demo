@@ -47,4 +47,28 @@
             }, 0);
         }
     });
+
+    function setupPasswordToggle() {
+        var toggle = document.getElementById('password-toggle');
+        var input = document.getElementById('password');
+        if (!toggle || !input) {
+            return;
+        }
+
+        var eye = toggle.querySelector('.icon-eye');
+        var eyeOff = toggle.querySelector('.icon-eye-off');
+
+        toggle.addEventListener('click', function () {
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+            if (eye && eyeOff) {
+                eye.toggleAttribute('hidden', show);
+                eyeOff.toggleAttribute('hidden', !show);
+            }
+        });
+    }
+
+    setupPasswordToggle();
 })();

@@ -97,7 +97,6 @@ function page_login(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Sign in</h1>
-            <p class="lede">Two seeded accounts stand in for the two portal roles. The student files a report; the Grievance Office verifies, returns or acknowledges it, dockets it, and records case activities.</p>
         </div>
     </header>
     <div class="auth-grid">
@@ -109,7 +108,21 @@ function page_login(): void
             </div>
             <div class="field">
                 <label class="label" for="password">Password</label>
-                <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+                <div class="password-field">
+                    <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+                    <button type="button" class="password-toggle" id="password-toggle" aria-controls="password" aria-pressed="false" aria-label="Show password">
+                        <svg class="icon-eye" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg class="icon-eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                            <line x1="1" y1="1" x2="23" y2="23"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
             <div class="form-actions">
                 <button class="btn btn-primary" type="submit">Sign in</button>
@@ -122,7 +135,6 @@ function page_login(): void
                 <li><code>officer@aster.example</code><span>Grievance Office</span></li>
             </ul>
             <p class="meta">Shared demo password: <code>@@PASSWORD@@</code></p>
-            <p class="meta">Passwords are stored as salted hashes and checked when you sign in.</p>
         </section>
     </div>
     HTML;
@@ -152,7 +164,6 @@ function render_student_home(array $user): void
     <header class="page__header">
         <div>
             <h1 class="page-title">My reports</h1>
-            <p class="lede">Each report gets a reference such as <code>AGR-R-2026-000001</code>. A returned report can be corrected and resubmitted without losing its reference or its history.</p>
         </div>
         <a class="btn btn-primary" href="<?= e(url('report-new')) ?>">New report</a>
     </header>
@@ -160,7 +171,6 @@ function render_student_home(array $user): void
     <?php if ($reports === []): ?>
         <div class="empty">
             <p>You have not filed a report yet.</p>
-            <p class="meta">Use <strong>New report</strong> to file one. The submit path writes the report, its documents and its audit entry together.</p>
         </div>
     <?php else: ?>
         <div class="table-card">
@@ -201,44 +211,48 @@ function render_officer_home(): void
     $counts = dashboard_counts();
     $queue = array_slice(officer_queue(), 0, 8);
 
+    $submitted = $counts['submitted'] ?? 0;
+    $awaitingDocket = $counts['awaiting_docket'] ?? 0;
+    $openCases = $counts['open_cases'] ?? 0;
+
     ob_start();
     ?>
     <header class="page__header">
         <div>
             <h1 class="page-title">Dashboard</h1>
-            <p class="lede">Verify the signed complaint, return or acknowledge the report, then docket an acknowledged report into a case and record what happens next.</p>
         </div>
         <a class="btn btn-secondary" href="<?= e(url('reports')) ?>">Open the register</a>
     </header>
 
     <section class="stat-grid" aria-label="Counts">
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['submitted'] ?? 0 ?></span>
+        <div class="card stat<?= $submitted > 0 ? ' stat--attention' : '' ?>">
+            <span class="stat__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 13h5l2 3h4l2-3h5"/>
+                    <path d="M5 5h14l2 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5l2-8z"/>
+                </svg>
+            </span>
+            <span class="stat__value"><?= $submitted ?></span>
             <span class="stat__label">Awaiting verification</span>
         </div>
         <div class="card stat">
-            <span class="stat__value"><?= $counts['returned'] ?? 0 ?></span>
-            <span class="stat__label">Returned to the complainant</span>
-        </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['awaiting_docket'] ?? 0 ?></span>
+            <span class="stat__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 7v5l3 2"/>
+                </svg>
+            </span>
+            <span class="stat__value"><?= $awaitingDocket ?></span>
             <span class="stat__label">Acknowledged, not docketed</span>
         </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['open_cases'] ?? 0 ?></span>
+        <div class="card stat stat--brand">
+            <span class="stat__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+                </svg>
+            </span>
+            <span class="stat__value"><?= $openCases ?></span>
             <span class="stat__label">Open cases</span>
-        </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['closed_cases'] ?? 0 ?></span>
-            <span class="stat__label">Closed cases</span>
-        </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['activities'] ?? 0 ?></span>
-            <span class="stat__label">Open activities</span>
-        </div>
-        <div class="card stat">
-            <span class="stat__value"><?= $counts['audit_rows'] ?? 0 ?></span>
-            <span class="stat__label">Audit rows (append-only)</span>
         </div>
     </section>
 
@@ -312,7 +326,6 @@ function page_report_new(): void
     <header class="page__header">
         <div>
             <h1 class="page-title"><?= $priorId > 0 ? 'Correct and resubmit ' . e((string) $prior['reference']) : 'File a report' ?></h1>
-            <p class="lede">The submit form writes the report, its upload attempt, the signed complaint and the audit row in one transaction. No file is uploaded: the demo stores the path and the size the form names.</p>
         </div>
     </header>
 
@@ -396,7 +409,6 @@ function page_reports(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Reports</h1>
-            <p class="lede">One row per report, with the reporter, the case, the latest attempt, the current signed complaint and the latest return.</p>
         </div>
     </header>
 
@@ -501,7 +513,7 @@ function page_report(): void
                     <dt>Incident date</dt><dd><?= $detail['incident_date'] === null ? '<span class="meta">Not given</span>' : e(demo_date((string) $detail['incident_date'])) ?></dd>
                     <dt>Incident place</dt><dd><?= $detail['incident_place'] === null ? '<span class="meta">Not given</span>' : e((string) $detail['incident_place']) ?></dd>
                     <dt>People involved</dt><dd><?= $detail['people_involved'] === null ? '<span class="meta">Not given</span>' : e((string) $detail['people_involved']) ?></dd>
-                    <dt>Filing date</dt><dd><?= $report['filed_on'] === null ? '<span class="meta">—</span>' : e(demo_date((string) $report['filed_on'])) . ' <span class="meta">(the acknowledgment date in university time, UTC+8)</span>' ?></dd>
+                    <dt>Filing date</dt><dd><?= $report['filed_on'] === null ? '<span class="meta">—</span>' : e(demo_date((string) $report['filed_on'])) ?></dd>
                     <dt>Received</dt><dd><?= $report['received_at'] === null ? '<span class="meta">—</span>' : e(demo_time((string) $report['received_at'])) ?></dd>
                     <dt>Docket</dt><dd><?= $report['docket_number'] === null ? '<span class="meta">Not docketed</span>' : '<a class="link ref" href="' . e(url('case', ['id' => $report['case_file_id']])) . '">' . e($report['docket_number']) . '</a> ' . pill('info', case_type_label((string) $report['case_type'])) ?></dd>
                     <?php if ($report['case_outcome'] !== null): ?>
@@ -543,7 +555,6 @@ function page_report(): void
                         </tbody>
                     </table>
                 </div>
-                <p class="hint">Only one current signed complaint is kept per report.</p>
             </section>
 
             <section class="card card--pad">
@@ -588,7 +599,6 @@ function page_report(): void
 
             <section class="card card--pad">
                 <h2 class="section-title">Audit trail for this report</h2>
-                <p class="meta">Every entry is append-only: rows can be added but never changed or removed.</p>
                 <div class="table-card table-card--flush">
                     <table class="data-table data-table--stack">
                         <thead>
@@ -620,7 +630,6 @@ function page_report(): void
                     <?php if ((string) $report['filing_status'] === 'submitted'): ?>
                         <section class="card card--pad">
                             <h2 class="section-title">Acknowledge</h2>
-                            <p class="meta">Verifies the current signed complaint and sets the filing date to today in university time (UTC+8). Both changes and the audit row are one transaction.</p>
                             <form method="post" action="index.php">
                                 <input type="hidden" name="action" value="acknowledge">
                                 <input type="hidden" name="report_id" value="<?= (int) $report['report_id'] ?>">
@@ -654,7 +663,6 @@ function page_report(): void
                     <?php elseif ((string) $report['filing_status'] === 'acknowledged' && $report['case_file_id'] === null): ?>
                         <section class="card card--pad">
                             <h2 class="section-title">Docket</h2>
-                            <p class="meta">Opens a case, links this report, records the first filing activity and writes two audit rows — all in one transaction.</p>
                             <form method="post" action="index.php">
                                 <input type="hidden" name="action" value="docket">
                                 <input type="hidden" name="report_id" value="<?= (int) $report['report_id'] ?>">
@@ -674,7 +682,6 @@ function page_report(): void
                     <?php elseif ($report['case_file_id'] !== null): ?>
                         <section class="card card--pad">
                             <h2 class="section-title">Case</h2>
-                            <p class="meta">This report is part of <a class="link ref" href="<?= e(url('case', ['id' => $report['case_file_id']])) ?>"><?= e((string) $report['docket_number']) ?></a>.</p>
                             <a class="btn btn-secondary btn-block" href="<?= e(url('case', ['id' => $report['case_file_id'], 'tab' => 'activities'])) ?>">Open the case</a>
                         </section>
                     <?php endif; ?>
@@ -682,7 +689,6 @@ function page_report(): void
                     <?php if ((string) $report['filing_status'] === 'returned'): ?>
                         <section class="card card--pad">
                             <h2 class="section-title">Awaiting the complainant</h2>
-                            <p class="meta">The report is returned. The complainant corrects it; the reference and the history stay.</p>
                         </section>
                     <?php endif; ?>
                 </div>
@@ -692,7 +698,6 @@ function page_report(): void
                 <div class="report-actions__scroll">
                     <section class="card card--pad">
                         <h2 class="section-title">Correct and resubmit</h2>
-                        <p class="meta">Fix what the Grievance Office asked for. The previous signed complaint is superseded and the report goes back to <strong>Submitted</strong>.</p>
                         <a class="btn btn-primary btn-block" href="<?= e(url('report-new', ['prior_report_id' => $reportId])) ?>">Correct report</a>
                     </section>
                     <section class="card card--pad">
@@ -720,14 +725,12 @@ function page_cases(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Cases</h1>
-            <p class="lede">A case is opened from an acknowledged report. Its docket number is <code>AGR-C-YYYY-NNNNNN</code>, unique by year and sequence.</p>
         </div>
     </header>
 
     <?php if ($cases === []): ?>
         <div class="empty">
             <p>No case has been opened yet.</p>
-            <p class="meta">Acknowledge a submitted report, then use <strong>Docket</strong> on its page.</p>
         </div>
     <?php else: ?>
         <div class="table-card">
@@ -828,7 +831,6 @@ function page_case(): void
         <?php if (! $closed): ?>
             <section class="card card--pad">
                 <h2 class="section-title">Close the case</h2>
-                <p class="meta">Closing is final: a closed case cannot be reopened and its activities are frozen. Any scheduled activity must be resolved or cancelled first.</p>
                 <form method="post" action="index.php">
                     <input type="hidden" name="action" value="close_case">
                     <input type="hidden" name="case_file_id" value="<?= $caseId ?>">
@@ -844,7 +846,7 @@ function page_case(): void
                         </select>
                     </div>
                     <div class="field">
-                        <label class="label" for="close-notes">Outcome notes <span class="required-mark" aria-hidden="true">*</span> <span class="hint">(the complainant will read these on their report page)</span></label>
+                        <label class="label" for="close-notes">Outcome notes <span class="required-mark" aria-hidden="true">*</span></label>
                         <textarea class="input" id="close-notes" name="outcome_notes" rows="4" maxlength="2000" required></textarea>
                     </div>
                     <div class="form-actions">
@@ -887,7 +889,6 @@ function page_case(): void
     <?php else: ?>
         <section class="card card--pad">
             <h2 class="section-title">Audit trail for this case</h2>
-            <p class="meta">Entries recorded against this case, newest first.</p>
             <div class="table-card table-card--flush">
                 <table class="data-table data-table--stack">
                     <thead>
@@ -924,7 +925,6 @@ function render_activities(int $caseId, array $activities, bool $closed): void
     ?>
     <section class="card card--pad">
         <h2 class="section-title">Corrections, original beside replacement</h2>
-        <p class="meta">A corrected entry keeps the voided original beside its replacement. The voided original stays as history; the replacement is a new row in the same case.</p>
         <?php if ($corrections === []): ?>
             <div class="empty"><p>No activity has been corrected yet. Record one, then use <strong>Correct this activity</strong>.</p></div>
         <?php else: ?>
@@ -1036,7 +1036,7 @@ function render_activities(int $caseId, array $activities, bool $closed): void
                                                 <textarea class="input" id="notes-<?= (int) $activity['id'] ?>" name="result_notes" rows="2" maxlength="2000"><?= e((string) ($activity['result_notes'] ?? '')) ?></textarea>
                                             </div>
                                             <div class="field">
-                                                <label class="label" for="void-<?= (int) $activity['id'] ?>">Reason for the correction <span class="required-mark" aria-hidden="true">*</span> <span class="hint">(kept on the voided entry)</span></label>
+                                                <label class="label" for="void-<?= (int) $activity['id'] ?>">Reason for the correction <span class="required-mark" aria-hidden="true">*</span></label>
                                                 <input class="input" id="void-<?= (int) $activity['id'] ?>" name="void_reason" type="text" maxlength="2000" required>
                                             </div>
                                             <button class="btn btn-danger btn-sm" type="submit">Void and replace</button>
@@ -1050,7 +1050,6 @@ function render_activities(int $caseId, array $activities, bool $closed): void
                 </tbody>
             </table>
         </div>
-        <p class="hint">A voided entry keeps its row; an entry can be replaced only once.</p>
     </section>
 
     <?php if ($closed): ?>
@@ -1107,7 +1106,6 @@ function render_activities(int $caseId, array $activities, bool $closed): void
                 <button class="btn btn-primary" type="submit">Record activity</button>
             </div>
         </form>
-        <p class="hint">A <strong>held</strong> activity dated in the future is refused by the form.</p>
     </section>
     <?php endif; ?>
     <?php
@@ -1123,7 +1121,6 @@ function page_audit(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Audit trail</h1>
-            <p class="lede">Every write above recorded its audit entry inside the same transaction. The database refuses any change or removal of an audit row; the verifier proves it.</p>
         </div>
     </header>
 
@@ -1197,7 +1194,6 @@ function page_handbook(): void
     <header class="page__header">
         <div>
             <h1 class="page-title">Chapter 4 · Student Conduct</h1>
-            <p class="lede">Six provisions, 4.1 to 4.6. This page is static content: it is written into the page, not read from the database.</p>
         </div>
     </header>
 
@@ -1209,7 +1205,6 @@ function page_handbook(): void
                 <dd><?= e($provision['text']) ?></dd>
             <?php endforeach; ?>
         </dl>
-        <p class="hint">Aster University and the Aster Student Handbook are fictional; this page exists for the demo.</p>
     </section>
     <?php
     render('Student Handbook', 'handbook', (string) ob_get_clean());
